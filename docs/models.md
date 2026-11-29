@@ -1,13 +1,14 @@
 # Models
 
-The table is generated from the code of the package, so it always lists the models you have installed. Each model has
-a *More* link to its documentation or its publication: please cite it when you use it (see {doc}`citation`).
+The table is generated from the code of the package, so it always lists the models of this version. *Runs* is the model of
+Hugging Face (or the spaCy pipeline, or Sôtêr) that the model runs: you can also use it by that name. Each model has a *More*
+link to its documentation or its publication: please cite it when you use it (see {doc}`citation`).
 
 ```{include} _generated/models_table.md
 ```
 
-Every model is a Python package: the files of the model, and the code that tokenizes the text and builds the output.
-{doc}`install` tells how to download them, and {doc}`api-usage` how to add yours.
+Every model is a model of Hugging Face, and the code that tokenizes the text and builds the output.
+{doc}`install` tells how to download them, and {doc}`extending` how to add yours.
 
 ## What each model needs
 
@@ -32,8 +33,8 @@ written, rounded:
 | `grc_soter` | nothing | installs `grc_perseus_sm` (43 MB) and fetches Sôtêr (7.5 MB, from Hugging Face) | `pip install "pie-extended[soter]"`: transformers, spaCy and GreCy |
 | `grc_grecy` | nothing | installs the spaCy pipeline (`grc_perseus_trf`: 476 MB; the small ones: 43 MB) | `pip install "pie-extended[grecy]"`: spaCy, spacy-transformers (for a transformer pipeline) and GreCy |
 
-A Pie model is one network for each task, and all of them are loaded to tag: asking for fewer columns with `--tasks`
-(see {doc}`tagger`) loads fewer of them, and so needs less time and less memory. (The memory itself was not measured.)
+A model of PaPie 1.0 has one head for each task: asking for fewer columns with `--tasks` or `--disable-tasks` (see
+{doc}`tagger`) runs fewer of them, and so needs less time. (The memory was not measured.)
 
 ## What to know about each model
 

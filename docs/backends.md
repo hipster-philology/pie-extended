@@ -142,7 +142,7 @@ twice. A tagger loads one, but a script that compares pipelines has to use one p
 
 ## Add another spaCy pipeline as a model
 
-A spaCy model is a line of the table like the others (see [Add a model](api-usage.md#add-a-model)), with three differences:
+A spaCy model is a line of the table like the others (see [Add a model](extending.md#add-a-model)), with three differences:
 `backend="spacy"`, the name of the pipeline in `models`, and an `addons` in its process that installs the pipeline. Here,
 with `foo_spacy`:
 

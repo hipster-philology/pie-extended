@@ -263,72 +263,9 @@ The question mark was written *inside* `Մի՞թե`: it becomes a token of its o
 
 ## Add a model
 
-A model is a line of the table of {mod}`pie_extended.models`: it says which model of PaPie 1.0 it runs, which processes go with it,
-and how it is described. The processes (tokenizer, processor, disambiguation) are code, in `pie_extended/processes/`, in the
-module of their family of languages (`latin`, `french`, `armenian`...). Call the model `foo`:
-
-1. If its processes are not already there, write them in a module of `pie_extended/processes/`, and name them in its
-   `PROCESSES` dictionary with a {class}`~pie_extended.processes.Process`:
-
-   `pipeline(max_tokens=256)`
-   : Required. Returns the data iterator and the processor of the model. {func}`~pie_extended.pipeline.build.chained`
-     and {func}`~pie_extended.pipeline.build.iterator_for` build them from the tokenizer and the processors.
-
-   `addons(model)`
-   : Optional. What `pie-extended install-addons` runs.
-
-   `disambiguator`, `disambiguation_tasks`
-   : Optional. A {class}`~pie_extended.pipeline.disambiguators.proto.Disambiguator`, or an
-     {class}`~pie_extended.utils.ObjectCreator` that builds one, and the tasks that it needs.
-
-   ```python
-   from pie_extended.pipeline.iterators.proto import DataIterator
-   from pie_extended.pipeline.postprocessor.proto import ProcessorPrototype
-   from pie_extended.pipeline.tokenizers.simple_tokenizer import SimpleTokenizer
-   from pie_extended.processes import Process
-
-
-   def foo_pipeline(max_tokens=256):
-       return DataIterator(tokenizer=SimpleTokenizer(), max_tokens=max_tokens), ProcessorPrototype()
-
-
-   PROCESSES = {"foo": Process(foo_pipeline)}
-   ```
-
-   For a model that needs none of this, `simple:generic` is the tokenizer of any model of Hugging Face.
-
-2. Add a {class}`~pie_extended.models.Model` to `MODELS` in `pie_extended/models.py`. **Without this, the command does not see
-   the model.** Its `models` says where the model is, and which tasks it gives: `<papie:repository#variant,task,task>`, written
-   by {func}`~pie_extended.papie.papie_models` (a variant `pack/*` is the networks of a language, one for each task).
-   `files` lists what is downloaded besides the model.
-
-   ```python
-   Model(
-       name="foo", lang="foo",                      # a language: an ISO 639 code when there is one
-       title="Foo", authors=["Author 1", "Author 2"],
-       description="A readable description", link="A link to more information",
-       models=papie_models("my-org/papie-foo", "default", ["lemma", "pos"]),
-       process="simple:generic",                    # the family module of pie_extended.processes, and the name in it
-   ),
-   ```
-
-   The description feeds `pie-extended list` and the table of {doc}`models`.
-
-3. Test it **without the model files**, with the fake tagger built from the `Models` string:
-
-   ```python
-   from pie_extended.cli.utils import get_model, get_imports
-   from pie_extended.testing_utils import FakeAutoTag
-
-   model = get_model("foo")
-   tagger = FakeAutoTag.from_model_string(model.Models, batch_size=16)
-   iterator, processor = get_imports(model).get_iterator_and_processor()
-   print(tagger.tag_str("Un texte.", iterator=iterator, processor=processor))
-   ```
-
-For a short example, look at `dum` (no pre/post-processing, in `processes/simple.py`), then `fro` (a tokenizer, rules and
-merged columns, in `processes/french.py`) and `lasla` (enclitics and a disambiguator, in `processes/latin.py`). Several
-models can share one process: `frm` runs the one of `fro`.
+A model is a line of the table of {mod}`pie_extended.models`, and the code that goes with it (tokenizer, processors) is in
+`pie_extended/processes/`. How to add one, how to write a tokenizer or processors, and how to test them, is on the page
+{doc}`extending`.
 
 ### A disambiguator
 

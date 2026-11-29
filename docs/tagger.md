@@ -132,6 +132,21 @@ which makes tagging faster and the models lighter without noticeable change of t
 `--device cuda`
 : Run on a GPU (quantization is then turned off, with a warning).
 
+## Run a model of Hugging Face
+
+Any model of PaPie 1.0 runs by its name, `organisation/repository#variant` (add `@commit` to pin it). A model of the package is
+the model of Hugging Face that its short name wraps, with the tokenizer and the columns that go with it (`pie-extended list`
+shows which): these two are the same.
+
+```bash
+pie-extended tag lasla text.txt
+pie-extended tag biblissima-textes/papie-latin#morph text.txt
+```
+
+A model that nothing wraps gets a generic tokenizer and the columns the model gives. `--wrap` runs it with the tokenizer, the
+tagset and the disambiguation of a model of the package: `pie-extended tag someone/model#v text.txt --wrap lasla`. To write
+your own wrapper, see {doc}`extending`.
+
 ## Run another model
 
 `--model_path` runs another model than the one of the package, **without touching any code**. For a model of PaPie 1.0,

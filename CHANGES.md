@@ -26,9 +26,20 @@ rewrite of PaPie under PyTorch-Lightning, instead of PaPie 0.x. Stay on 1.0.3 fo
 - Tokenizers: `RuleTokenizer` is the shared base of `fro`, `lasla`, `freem`, `osp`, `occ_cont` and `grc` (a language gives its excluders
   and its replacement rule), and `LearnedSegmenter` the shared learned word segmenter (Classical Armenian only gives its letters, its
   tokenizer and its treebank). The tokens are unchanged (`tests/data/tokenizers.json`)
+- Documentation: a page to implement things (`docs/extending.md`: add a model, write a tokenizer, processors, a learned segmenter or an
+  engine, test and keep the output, publish a model), whose examples are run by the tests; the pages on the models, the vocabulary and the API
+  reference follow the new structure
 - Removed: the model `fr` (Classical French, no converted model; its tokenizer and processor now belong to `freem`), and `grc` is now `biblissima-textes/papie-greek#gold` (lemma aligned to the LSJ and UPOS: the old morphology columns and tagset are gone; `grc_grecy` and `grc_soter` are the other Greek models), the PaPie 0.x tagger
   (`ExtensibleTagger` is now the base of the taggers, without models of its own), `dum` has no `pos`. `pie_extended.spec` has
   the few helpers that were taken from PaPie. The requirement is `PaPie>=1.0.0`
+
+### 1.0.3 (2026/11/29)
+
+Released from the branch `release-1.0` (tag `v1.0.3`), the line that keeps the former `.tar` models.
+
+- Requires PaPie `>=0.6.1,<1`: PaPie 1.0 is a different library (imported as `papie`, models from Hugging Face) that this line does not
+  run. The releases 1.0.0, 1.0.1 and 1.0.2 required `PaPie>=0.6.1` without an upper bound: an installation of one of them
+  can bring PaPie 1.0 and then does not work. Use 1.0.3 (or pin `PaPie<1`)
 
 ### 1.0.2 (2026/11/27)
 

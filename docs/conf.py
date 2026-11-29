@@ -61,12 +61,17 @@ copybutton_prompt_is_regexp = True
 def _models_table() -> str:
     """ Table of the models, built from their metadata: it cannot get out of date """
     warnings.simplefilter("ignore")
-    from pie_extended.cli.utils import get_list
+    from pie_extended.models import MODELS
+    from pie_extended.spec import model_spec
+    from pie_extended.wrappers import hub_key
 
-    rows = ["| Model | Language | Name | Authors | More |", "|---|---|---|---|---|"]
-    for module, desc in get_list():
-        rows.append("| `{}` | `{}` | {} | {} | {} |".format(
-            module, desc.lang, desc.title, ", ".join(desc.authors) if desc.authors else "",
+    rows = ["| Model | Language | Name | Runs | Authors | More |", "|---|---|---|---|---|---|"]
+    for model in MODELS:
+        desc = model.DESC
+        runs = ", ".join("`{}`".format(hub_key(path) if path.startswith("papie:") else path.replace("soter:", ""))
+                         for path, _ in model_spec(model.models))
+        rows.append("| `{}` | `{}` | {} | {} | {} | {} |".format(
+            model.name, desc.lang, desc.title, runs, ", ".join(desc.authors) if desc.authors else "",
             "[link]({})".format(desc.link) if str(desc.link).startswith(("http://", "https://")) else ""
         ))
     return "\n".join(rows) + "\n"

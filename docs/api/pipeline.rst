@@ -1,6 +1,12 @@
 Pipeline
 ========
 
+Building a pipeline
+-------------------
+
+.. automodule:: pie_extended.pipeline.build
+   :members:
+
 Data iterator
 -------------
 
@@ -14,6 +20,12 @@ Tokenizers
    :members:
 
 .. automodule:: pie_extended.pipeline.tokenizers.memorizing
+   :members:
+
+.. automodule:: pie_extended.pipeline.tokenizers.rules
+   :members:
+
+.. automodule:: pie_extended.pipeline.tokenizers.learned
    :members:
 
 Excluders
