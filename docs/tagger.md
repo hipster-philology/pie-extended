@@ -23,10 +23,13 @@ Available Models:
 ## Tag a file
 
 ```bash
-pie-extended download lasla
+pie-extended download lasla          # optional: `tag` downloads what is missing
 pie-extended install-addons lasla
 pie-extended tag lasla text.txt
 ```
+
+`tag` downloads what the model needs and is missing (the lexicons of Latin, for example; the model itself comes from Hugging Face the first time).
+It ends with a non-zero exit code, and a message, when a model cannot be loaded or a file cannot be tagged, so that a script can tell.
 
 The result is written **next to the file**, with `-pie` before the extension: `text.txt` gives `text-pie.txt`. You can
 give as many files as you want, the model is loaded once for all of them. If a file fails, the next ones are still

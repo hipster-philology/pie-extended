@@ -7,7 +7,7 @@ name: Release
 #
 # No password or token is stored: PyPI trusts this workflow ("trusted publishing"). To set up, once:
 #   - on PyPI, project pie-extended > Settings > Publishing > add a GitHub publisher:
-#       owner hipster-philology, repository nlp-pie-taggers, workflow release.yml, environment pypi
+#       owner hipster-philology, repository pie-extended, workflow release.yml, environment pypi
 #   - on GitHub, Settings > Environments > New environment "pypi" (you can require a reviewer there)
 on:
   push:

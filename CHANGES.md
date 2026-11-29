@@ -1,5 +1,17 @@
 # Releases
 
+### 2.0.1 (2026/11/29)
+
+- The repository is `hipster-philology/pie-extended` (it was `nlp-pie-taggers`): the links of the package, of the README and of the documentation
+  (<https://hipster-philology.github.io/pie-extended/>) follow
+- `pie-extended tag` downloads the files that a model needs besides its model of Hugging Face (the lexicons of Latin) when they are missing:
+  `tag lasla` works right after the installation. `get_tagger` raises `FilesNotDownloaded` (a `FileNotFoundError`) that says to run
+  `pie-extended download`, instead of a bare `FileNotFoundError` from the disambiguator; `ensure_files(model)` downloads them from Python
+- `pie-extended tag` ends with an error code, and says why, when the model cannot be loaded or when a file could not be tagged (it
+  ended with 0 and wrote nothing)
+- `pie-extended details` works again: it lists the characters of a model of PaPie 1.0, or says that the model reads bytes (the
+  published models do: any text can be given)
+
 ### 2.0.0 (2026/11/29)
 
 **Breaking: the models run on PaPie 1.0** ([repository](https://github.com/DEFI-COLaF/pie-thunder), imported as `papie`), the

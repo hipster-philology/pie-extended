@@ -1,7 +1,7 @@
 # Pie Extended
 
-[![Tests](https://github.com/hipster-philology/nlp-pie-taggers/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/hipster-philology/nlp-pie-taggers/actions/workflows/test.yml)
-[![Documentation](https://github.com/hipster-philology/nlp-pie-taggers/actions/workflows/docs.yml/badge.svg?branch=main)](https://hipster-philology.github.io/nlp-pie-taggers/)
+[![Tests](https://github.com/hipster-philology/pie-extended/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/hipster-philology/pie-extended/actions/workflows/test.yml)
+[![Documentation](https://github.com/hipster-philology/pie-extended/actions/workflows/docs.yml/badge.svg?branch=main)](https://hipster-philology.github.io/pie-extended/)
 [![PyPI](https://img.shields.io/pypi/v/pie-extended?style=flat-square)](https://pypi.org/project/pie-extended/)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.3883589.svg)](https://doi.org/10.5281/zenodo.3883589)
 
@@ -9,7 +9,7 @@ Extension for [Pie](https://github.com/emanjavacas/pie) (its models run with [Pa
 include taggers with their models and pre/postprocessors: normalization, tokenization, disambiguation, output
 formatting. The person who gets a model tags a text in one command and gets the output its authors intended.
 
-**Documentation: <https://hipster-philology.github.io/nlp-pie-taggers/>**
+**Documentation: <https://hipster-philology.github.io/pie-extended/>**
 
 ## Quick start
 
@@ -56,15 +56,15 @@ If you trained models and want some help sharing them with Pie Extended, open an
 
 | | |
 |---|---|
-| [Presentation](https://hipster-philology.github.io/nlp-pie-taggers/) | What Pie Extended does |
-| [Install](https://hipster-philology.github.io/nlp-pie-taggers/install.html) | The package and the models |
-| [Tagger usage](https://hipster-philology.github.io/nlp-pie-taggers/tagger.html) | Tag files from a terminal |
-| [API usage](https://hipster-philology.github.io/nlp-pie-taggers/api-usage.html) | Tag from Python, build a pipeline |
-| [Implement things](https://hipster-philology.github.io/nlp-pie-taggers/extending.html) | Add a model, write a tokenizer or processors, learn a segmenter, add an engine, test them |
-| [Migrate to 2.0](https://hipster-philology.github.io/nlp-pie-taggers/migration.html) | From 1.x: what changes in the Python API, with the code before and after |
-| [Backends](https://hipster-philology.github.io/nlp-pie-taggers/backends.html) | PaPie 1.0, spaCy and composite backends: change the pipeline of a model, add a spaCy model |
-| [API](https://hipster-philology.github.io/nlp-pie-taggers/api/index.html) | Reference of the classes and functions |
-| [Citation](https://hipster-philology.github.io/nlp-pie-taggers/citation.html) | How to cite the software and the models |
+| [Presentation](https://hipster-philology.github.io/pie-extended/) | What Pie Extended does |
+| [Install](https://hipster-philology.github.io/pie-extended/install.html) | The package and the models |
+| [Tagger usage](https://hipster-philology.github.io/pie-extended/tagger.html) | Tag files from a terminal |
+| [API usage](https://hipster-philology.github.io/pie-extended/api-usage.html) | Tag from Python, build a pipeline |
+| [Implement things](https://hipster-philology.github.io/pie-extended/extending.html) | Add a model, write a tokenizer or processors, learn a segmenter, add an engine, test them |
+| [Migrate to 2.0](https://hipster-philology.github.io/pie-extended/migration.html) | From 1.x: what changes in the Python API, with the code before and after |
+| [Backends](https://hipster-philology.github.io/pie-extended/backends.html) | PaPie 1.0, spaCy and composite backends: change the pipeline of a model, add a spaCy model |
+| [API](https://hipster-philology.github.io/pie-extended/api/index.html) | Reference of the classes and functions |
+| [Citation](https://hipster-philology.github.io/pie-extended/citation.html) | How to cite the software and the models |
 
 To build it yourself: `pip install -e ".[docs]"`, then `make docs` (the result is in `docs/_build/html`).
 
@@ -82,4 +82,4 @@ To build it yourself: `pip install -e ".[docs]"`, then `make docs` (the result i
 }
 ```
 
-Please also cite the models you use: see [Citation](https://hipster-philology.github.io/nlp-pie-taggers/citation.html).
+Please also cite the models you use: see [Citation](https://hipster-philology.github.io/pie-extended/citation.html).

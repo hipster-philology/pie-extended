@@ -70,6 +70,35 @@ def _download(url, filename):
     sys.stdout.write('\n')
 
 
+class FilesNotDownloaded(FileNotFoundError):
+    """ A model needs files besides its model of Hugging Face (the lexicons of Latin...) that were not downloaded """
+
+
+def missing_files(model) -> List:
+    """ The files of a model (`DOWNLOADS`) that are not on the disk """
+    package = getattr(model, "name", None)
+    return [file for file in model.DOWNLOADS if not os.path.exists(get_path(package, file.name))]
+
+
+def ensure_files(model: str, echo=None) -> List[str]:
+    """ Downloads the files of a model that are not on the disk yet (the ones that `pie-extended download` fetches, without
+    the model of Hugging Face, that is downloaded when it is first used)
+
+    :param echo: Called with a message for each file that is downloaded
+    :return: The names of the files that were downloaded
+    :raises requests.RequestException: If a download fails
+    """
+    module = get_model(model)
+    done = []
+    for file in missing_files(module):
+        if echo:
+            echo("Downloading {} (needed by {})".format(file.name, module.name))
+        os.makedirs(os.path.join(PATH, module.name), exist_ok=True)
+        _download(file.url, get_path(module.name, file.name))
+        done.append(file.name)
+    return done
+
+
 def download_papie(module: str) -> Iterable[str]:
     """ Fetches the models of PaPie 1.0 of a module from Hugging Face (only the files of the variant: no pickle) """
     from ..papie import parse
@@ -199,6 +228,10 @@ def get_tagger(model: str, batch_size: int = 16, device="cpu", model_path=None,
     :return: Tagger
     """
     module = get_model(model)
+    missing = missing_files(module)
+    if missing:
+        raise FilesNotDownloaded("{} needs files that are not downloaded ({}): run `pie-extended download {}`".format(
+            module.name, ", ".join(file.name for file in missing), module.name))
     if model_path and "<" not in model_path and getattr(module, "Backend", "composite") in ("spacy", "composite"):
         # Only the name of a spaCy pipeline: it has to give what the model gives
         model_tasks = [task for _, tasks_of_model in model_spec(module.Models) for task in tasks_of_model]

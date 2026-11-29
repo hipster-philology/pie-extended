@@ -131,6 +131,11 @@ def tag(model: str, filepath: str, allowed_failure: int, batch_size: int, device
             raise click.BadParameter(str(e), param_hint="--wrap") from e
     elif model in wrappers().values():
         click.echo("{} wraps {}".format(model, {v: k for k, v in wrappers().items()}[model]), err=True)
+    try:
+        utils.ensure_files(model, echo=lambda message: click.echo(message, err=True))
+    except requests.RequestException as e:
+        raise click.ClickException("The files that {} needs could not be downloaded ({}): check the connection, or run "
+                                   "`pie-extended download {}` where there is one".format(model, e, model)) from e
     click.echo(click.style("Getting the tagger", bold=True))
     try:
         tagger = utils.get_tagger(
@@ -142,16 +147,14 @@ def tag(model: str, filepath: str, allowed_failure: int, batch_size: int, device
     except ValueError as e:
         raise click.BadParameter(str(e), param_hint="--tasks/--disable-tasks") from e
     except PipelineNotFound as e:  # spaCy: nothing to `download`
-        click.echo(str(e))
         if debug:
             raise e
-        return
+        raise click.ClickException(str(e)) from e
     except FileNotFoundError as e:
-        click.echo("Model not found: please make sure you have downloaded the model files with "
-                   "pie-extended download " + model)
         if debug:
             raise e
-        return
+        raise click.ClickException("{}: make sure that the files of the model are downloaded (`pie-extended download {}`)".format(
+            e, model)) from e
     failures = []
     # Built once for all files: the tagger resets tokenizer and processors before each document
     pipeline = utils.get_pipeline(
@@ -173,6 +176,8 @@ def tag(model: str, filepath: str, allowed_failure: int, batch_size: int, device
                 for failure in failures:
                     print(failure)
                 break
+    if failures:  # The files that were tagged are written; the exit code tells that some were not
+        raise click.ClickException("{} file(s) could not be tagged".format(len(failures)))
 
 
 @pie_ext.command("install-addons")
@@ -208,7 +213,19 @@ def build_lexicons(category_key: str, files: Iterable[str], lemma_key: str, disa
               help="Provide this with your own model path if you want to test it")
 def details(model: str, model_path: str = None):
     """ Get details about known characters by the [model] """
+    try:
+        utils.ensure_files(model)
+    except requests.RequestException as e:
+        raise click.ClickException("The files that {} needs could not be downloaded: {}".format(model, e)) from e
     click.echo(click.style("Getting the tagger", bold=True))
     tagger = utils.get_tagger(model, model_path=model_path, quantize=False, cache=False)
-    for loaded_model, _ in tagger.models:
-        click.echo(sorted(loaded_model.label_encoder.char.table.keys()))
+    for engine, _ in getattr(tagger, "engines", []):
+        annotator = getattr(engine, "annotator", None)
+        if annotator is None:  # spaCy pipelines and Sôtêr have no vocabulary to list
+            click.echo("{}: no list of characters".format(type(engine).__name__))
+            continue
+        table = [key for key in annotator.mle.char.table if not (key.startswith("<") and key.endswith(">"))]
+        if all(len(key) == 1 and ord(key) < 256 for key in table):
+            click.echo("{}: the model reads bytes: any text can be given".format(engine.repo))
+        else:
+            click.echo(sorted(table))

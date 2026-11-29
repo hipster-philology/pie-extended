@@ -42,13 +42,13 @@ napoleon_use_param = True
 # Theme
 html_theme = "furo"
 html_theme_options = {
-    "source_repository": "https://github.com/hipster-philology/nlp-pie-taggers/",
+    "source_repository": "https://github.com/hipster-philology/pie-extended/",
     "source_branch": "main",
     "source_directory": "docs/",
     "footer_icons": [
         {
             "name": "GitHub",
-            "url": "https://github.com/hipster-philology/nlp-pie-taggers",
+            "url": "https://github.com/hipster-philology/pie-extended",
             "html": "",
             "class": "",
         },

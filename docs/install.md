@@ -42,7 +42,9 @@ pie-extended list
 The models are not part of the package: they are downloaded **for each model you need** from Hugging Face, when it is first
 used, and kept in the cache of Hugging Face (`~/.cache/huggingface`, or `HF_HOME`). `pie-extended download` does it in
 advance, which you need to run offline (`HF_HUB_OFFLINE=1`). The few files that a model needs besides (the lexicons of
-`lasla`) go in the folder `downloads` of the package, or in `PIE_EXTENDED_DOWNLOADS` if you set it.
+`lasla`) go in the folder `downloads` of the package, or in `PIE_EXTENDED_DOWNLOADS` if you set it; `pie-extended tag` fetches them when they are
+missing, and `get_tagger` from Python raises `FilesNotDownloaded` (a `FileNotFoundError`) that says to run `pie-extended download MODEL`
+(or `pie_extended.cli.utils.ensure_files("lasla")`).
 
 ```bash
 pie-extended download lasla        # the files of the model
