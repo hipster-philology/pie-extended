@@ -1,4 +1,5 @@
-from ...utils import Metadata, File, get_path
+from ...papie import papie_models
+from ...utils import Metadata
 
 DESC = Metadata(
         "Early Modern French",
@@ -9,13 +10,17 @@ DESC = Metadata(
         "https://github.com/FreEM-corpora/FreEMlpm"
 )
 VERSION ="v4"
-DOWNLOADS = [
-        File(f"https://github.com/FreEM-corpora/FreEMlpm/releases/download/{VERSION}/lemma.tar", "lemma.tar"),
-        File(f"https://github.com/FreEM-corpora/FreEMlpm/releases/download/{VERSION}/pos.tar", "pos.tar")
-]
+# The models are on Hugging Face (papie:), downloaded when first used or by `pie-extended download`
+DOWNLOADS = []
 
 
-Models = "<{},lemma><{},POS,MODE,TEMPS,PERS,NOMB,GENRE,CAS>".format(
-        get_path("freem", "lemma.tar"),
-        get_path("freem", "pos.tar")
-)
+Models = papie_models("biblissima-textes/papie-legacy", "freem/*", [
+    "lemma",
+    "POS",
+    "MODE",
+    "TEMPS",
+    "PERS",
+    "NOMB",
+    "GENRE",
+    "CAS"
+])

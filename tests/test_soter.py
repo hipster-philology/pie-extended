@@ -11,7 +11,8 @@ from click.testing import CliRunner
 
 from pie_extended.cli.main import pie_ext
 from pie_extended.cli.utils import get_model, get_tagger, resolve_tasks
-from pie.utils import model_spec
+from pie_extended.spec import model_spec
+from tests.helpers import stub_modules
 from pie_extended.composite_tagger import CompositeTagger
 from pie_extended.models import modules
 from pie_extended.soter import SoterLemmatizer, build_input
@@ -98,7 +99,7 @@ class TestSoterLemmatizer(TestCase):
             SoterLemmatizer(convention="lsj")
 
     def test_transformers_is_optional_and_the_error_says_how_to_install_it(self):
-        with patch.dict(sys.modules, {"transformers": None}):
+        with stub_modules(transformers=None):
             with self.assertRaises(ImportError) as raised:
                 SoterLemmatizer().load()
         self.assertIn("pie-extended[soter]", str(raised.exception))
@@ -207,8 +208,8 @@ class TestGraecoSoterModel(TestCase):
     def test_addons_install_the_pipeline_and_fetch_the_model(self):
         from pie_extended.models.grc_soter import imports
         with patch.object(imports.grecy, "addons", return_value=True) as pipeline, \
-                patch.dict(sys.modules, {"huggingface_hub": type("Hub", (), {"snapshot_download": staticmethod(
-                    lambda repo, **kwargs: calls.append(repo))})}):
+                stub_modules(huggingface_hub=type("Hub", (), {"snapshot_download": staticmethod(
+                    lambda repo, **kwargs: calls.append(repo))})):
             calls = []
             self.assertTrue(imports.addons())
         pipeline.assert_called_once_with("grc_perseus_sm")

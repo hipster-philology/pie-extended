@@ -11,7 +11,7 @@ TEXTS = [
 ]
 
 # Languages whose pipeline is exercised without needing downloaded data
-LANGS = ["osp", "fro", "fr", "grc", "dum", "freem", "frm", "occ_cont"]
+LANGS = ["osp", "fro", "grc", "dum", "freem", "frm", "occ_cont"]
 
 
 def _new(lang):

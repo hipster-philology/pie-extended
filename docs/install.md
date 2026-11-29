@@ -3,14 +3,17 @@
 ## Requirements
 
 - Python **3.12 or later** (tested on 3.12, 3.13 and 3.14);
-- [PaPie](https://github.com/lascivaroma/PaPie) (a fork of Pie) 0.6.1 or later, installed with Pie Extended. It brings
-  [PyTorch](https://pytorch.org/): this is what decides which Python versions can be used.
+- [PaPie](https://github.com/DEFI-COLaF/pie-thunder) 1.0 or later (imported as `papie`), installed with Pie Extended: it
+  runs the models, and brings [PyTorch](https://pytorch.org/), which decides which Python versions can be used. (The
+  releases 1.0.x of Pie Extended run PaPie 0.x and the former `.tar` models.)
 
 ## Install the package
 
 ```bash
 pip install pie-extended
 ```
+
+Without a backend, the package installs, and a model that needs a missing one says which extra to install.
 
 ```{admonition} No GPU, no CUDA?
 :class: tip
@@ -36,10 +39,10 @@ pie-extended list
 
 ## Install the models
 
-The files of the models are not part of the package: they are downloaded on demand, **for each model you need**.
-They go in the folder `downloads` of the package, or in the folder given by the environment variable
-`PIE_EXTENDED_DOWNLOADS` if you set it (for example to keep them outside of the environment, or on a bigger disk). The
-sizes of the downloads are in {doc}`models`.
+The models are not part of the package: they are downloaded **for each model you need** from Hugging Face, when it is first
+used, and kept in the cache of Hugging Face (`~/.cache/huggingface`, or `HF_HOME`). `pie-extended download` does it in
+advance, which you need to run offline (`HF_HUB_OFFLINE=1`). The few files that a model needs besides (the lexicons of
+`lasla`) go in the folder `downloads` of the package, or in `PIE_EXTENDED_DOWNLOADS` if you set it.
 
 ```bash
 pie-extended download lasla        # the files of the model
@@ -48,8 +51,8 @@ pie-extended install-addons hy_xcl # what a model needs besides its files, for t
 
 Which command does what depends on the model:
 
-- `download` fetches the files listed by the model (a Pie model is one file per task: `lemma.tar`, `pos.tar`...);
-  a model that runs a spaCy pipeline has none;
+- `download` fetches the model from Hugging Face, and the files that it needs besides; a model that runs a spaCy
+  pipeline has none;
 - `install-addons` runs the extra installation of the model, **for the two models that have one**: `hy_xcl` learns from a
   treebank how to split the clitics of Classical Armenian, and `grc_grecy` installs its spaCy pipeline. For the others
   it does nothing.

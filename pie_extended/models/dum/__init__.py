@@ -1,4 +1,5 @@
-from ...utils import Metadata, File, get_path
+from ...papie import papie_models
+from ...utils import Metadata
 
 DESC = Metadata(
         "Middle Dutch",
@@ -9,13 +10,10 @@ DESC = Metadata(
 )
 
 VERSION = "0.0.1"
-DOWNLOADS = [
-    File(f"https://github.com/hipster-philology/middle-dutch-model/releases/download/{VERSION}/lemma.tar", "lemma.tar"),
-    File(f"https://github.com/hipster-philology/middle-dutch-model/releases/download/{VERSION}/pos.tar", "pos.tar")
-]
+# The models are on Hugging Face (papie:), downloaded when first used or by `pie-extended download`
+DOWNLOADS = []
 
 
-Models = "<{},lemma><{},pos>".format(
-        get_path("dum", "lemma.tar"),
-        get_path("dum", "pos.tar")
-)
+Models = papie_models("biblissima-textes/papie-legacy", "dum/*", [
+    "lemma"
+])

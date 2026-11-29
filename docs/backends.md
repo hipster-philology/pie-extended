@@ -5,18 +5,18 @@ how to change the pipeline of `grc_grecy`, add another spaCy pipeline as a model
 {doc}`tagger` (command line) and {doc}`api-usage` (Python).
 
 The **backend** is the part that turns tokens into predictions. Everything else (the data iterator, the processors,
-`SpaceAfter`, `--tasks`, the formatter) is the same for all of them. There are two:
+`SpaceAfter`, `--tasks`, the formatter) is the same for all of them. There are two kinds, and engines of the second one can be mixed:
 
-| | Pie (the default) | spaCy |
+| | PaPie 1.0 (the default) | spaCy |
 |---|---|---|
-| In the package of the model | `Backend` is not set | `Backend = "spacy"` |
-| Tagger | {class}`~pie_extended.tagger.ExtensibleTagger` | {class}`~pie_extended.spacy_tagger.SpacyTagger` |
-| `Models` | `<file,task,task><file,task>`: one network per file | `<pipeline,task,task>`: the name of **one** spaCy pipeline, that gives all the tasks |
-| Tasks | what the files were trained for | `lemma`, `pos`, `tag`, `morph` |
-| What the model needs | `pie-extended download` (the files) | `pie-extended install-addons` (the pipeline, with pip) |
+| In the package of the model | `Backend` is not set (a *composite* tagger, with one engine) | `Backend = "spacy"` |
+| Tagger | {class}`~pie_extended.composite_tagger.CompositeTagger` | {class}`~pie_extended.spacy_tagger.SpacyTagger` |
+| `Models` | `<papie:repository#variant,task,task>`: a model of Hugging Face | `<pipeline,task,task>`: the name of **one** spaCy pipeline, that gives all the tasks |
+| Tasks | what the model was trained for | `lemma`, `pos`, `tag`, `morph` |
+| What the model needs | `pie-extended download` (optional: it is also downloaded when first used) | `pie-extended install-addons` (the pipeline, with pip) |
 
 {func}`~pie_extended.cli.utils.get_tagger` reads `Backend` in the package of the model and builds the matching tagger.
-A third kind, **composite** (`Backend = "composite"`), takes each task from the engine that is best at it: see
+The **composite** tagger takes each task from the engine that is best at it (PaPie 1.0, Sôtêr, a spaCy pipeline): see
 [Combine engines](#combine-engines-a-lemmatizer-and-a-spacy-pipeline).
 
 ## How the spaCy backend runs a pipeline
@@ -105,8 +105,8 @@ pipeline into the full `<pipeline,tasks>` of the model; it works out, from the *
 if it has one; and it keeps the columns in `tagger.selected_outputs`, that {func}`~pie_extended.cli.utils.get_pipeline`
 reads afterwards.
 
-**With the tagger itself**: a `SpacyTagger` takes the spaCy pipeline and the tasks in its constructor, and a Pie tagger
-takes its files with `ExtensibleTagger().add_model("lemma.tar", "lemma")`, one call for each file.
+**With the tagger itself**: a `SpacyTagger` takes the spaCy pipeline and the tasks in its constructor, and a composite tagger
+takes its engines with `CompositeTagger().add_model("papie:org/repo#variant", "lemma", "pos")`.
 
 ```python
 from pie_extended.cli.utils import get_pipeline
@@ -225,6 +225,43 @@ print(tagged[0])
 processor of the model (`get_pipeline` accepts any tagger). The tasks are sorted, as Pie does.
 
 For the reference of the class: {class}`~pie_extended.spacy_tagger.SpacyTagger`.
+
+(papie)=
+## PaPie 1.0: the models
+
+[PaPie 1.0](https://github.com/DEFI-COLaF/pie-thunder) (imported as `papie`) is Pie rewritten under PyTorch-Lightning, and
+runs all the models of the package. They are on Hugging Face, in `biblissima-textes`: `papie-latin` (`lasla`),
+`papie-french` (`fro` and `frm`) and `papie-legacy`, where each other model is a *pack* (the networks of a language,
+one for each task). The files are plain (`safetensors`, no pickle: nothing to run when they are loaded), they are
+downloaded from the Hub when the model is first used, by variant, and cached; `pie-extended download MODEL` does it
+in advance.
+
+`Models` of a package tells where, with `papie_models(repository, variant, tasks)`:
+
+```python
+from pie_extended.papie import papie_models
+
+Models = papie_models("biblissima-textes/papie-latin", "morph", ["lemma", "pos", "Case"])
+# '<papie:biblissima-textes/papie-latin#morph,lemma,pos,Case>'
+Models = papie_models("biblissima-textes/papie-legacy", "hy_xcl/*", ["lemma", "pos"])   # a pack
+```
+
+`papie:REPOSITORY#VARIANT@REVISION` names a model, and `#PACK/*` a pack. In Python, or for one run, any model of PaPie 1.0
+can be used, with no change of the code, and mixed with another engine:
+
+```python
+tagger = get_tagger("lasla", tasks=["lemma", "pos"])          # only these heads are run
+tagger = get_tagger("lasla", model_path="<papie:biblissima-textes/papie-latin#morph@COMMIT,lemma,pos>")
+```
+
+A model of the package is a **wrapper** around its Hugging Face model: the same model can be named by its short name
+(`lasla`) or by the Hub (`biblissima-textes/papie-latin#morph`, with `@commit` to pin it), and `pie-extended list` shows
+which wraps which. What the wrapper adds is the processes that go with the model (tokenizer, tagset, disambiguation). A
+model of Hugging Face that nothing wraps still runs, with the simple tokenizer and the columns it gives.
+
+Pin the revision (a commit) for reproducibility. Only the heads asked for with `--tasks` are run. The models of the
+package that PaPie 0.x ran (`lasla`, `fro`...) are the same ones, converted: the columns are the same. Two models were not converted
+(a custom cell of their character network): `dum` only gives `lemma`, and `osp` was converted from another file.
 
 (combine-engines)=
 ## Combine engines: a lemmatizer and a spaCy pipeline

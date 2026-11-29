@@ -1,7 +1,6 @@
 modules = [
     "lasla",
     "fro",
-    "fr",
     "frm",
     "freem",
     "grc",

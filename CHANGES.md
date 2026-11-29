@@ -1,5 +1,29 @@
 # Releases
 
+### 2.0.0 (2026/11/29)
+
+**Breaking: the models run on PaPie 1.0** ([repository](https://github.com/DEFI-COLaF/pie-thunder), imported as `papie`), the
+rewrite of PaPie under PyTorch-Lightning, instead of PaPie 0.x. Stay on 1.0.3 for the former `.tar` models.
+
+- The models are on Hugging Face (`biblissima-textes/papie-latin`, `papie-french`, `papie-legacy`), as plain files (no pickle),
+  with the same columns as before: `lasla`, `fro`, `frm`, `freem`, `occ_cont`, `osp`, `hy_hye`, `hy_hyw`, `hy_xcl`, `dum`. They
+  are downloaded when first used (`pie-extended download MODEL` does it in advance, only the files of the variant), and only the
+  heads asked for with `--tasks` are run. `Models` of a package is `papie_models(repository, variant, tasks)`
+- A model is its Hugging Face model: `pie-extended tag biblissima-textes/papie-latin#morph text.txt` runs the same wrapper as
+  `lasla` (the processes that go with the model: tokenizer, tagset, disambiguation), and `list` shows what each short name
+  wraps. A model of Hugging Face with no wrapper runs with the simple tokenizer and the columns of the model
+  (`pie_extended.wrappers`)
+- `--disable-tasks` (and `get_tagger(disable=...)`): the columns that you do not want, the inverse of `--tasks`; what is not
+  needed is not loaded or run
+- `papie:REPOSITORY#VARIANT@REVISION` (and `#PACK/*` for the networks of a language) in `--model_path` and in `Models`: any
+  model of PaPie 1.0, that can be mixed with a spaCy pipeline or Sôtêr. `PapieTagger` in `pie_extended.backends`
+- `grc_soter`: the lemma from [Sôtêr mini](https://huggingface.co/Zual/soter-mini) and the part of speech from the light pipeline
+  `grc_perseus_sm` (extra `soter`); `CompositeTagger`: the tasks of a model can come from different engines
+- `pie_extended.backends`: one place to import the backends from (`BACKENDS`); an unknown `Backend` is an error
+- Removed: the model `fr` (Classical French, no converted model; its tokenizer and processor now belong to `freem`), and `grc` is now `biblissima-textes/papie-greek#gold` (lemma aligned to the LSJ and UPOS: the old morphology columns and tagset are gone; `grc_grecy` and `grc_soter` are the other Greek models), the PaPie 0.x tagger
+  (`ExtensibleTagger` is now the base of the taggers, without models of its own), `dum` has no `pos`. `pie_extended.spec` has
+  the few helpers that were taken from PaPie. The requirement is `PaPie>=1.0.0`
+
 ### 1.0.2 (2026/11/27)
 
 - `pie_extended.backends`: one place to import the taggers from (`BACKENDS`, `ExtensibleTagger`, `SpacyTagger`, `CompositeTagger`,

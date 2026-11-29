@@ -26,12 +26,8 @@ class TestOspRegistration(TestCase):
         self.assertEqual(osp.DESC.lang, "osp")
 
     def test_models_use_downloads(self):
-        self.assertEqual(len(osp.DOWNLOADS), 2)
-        for file in osp.DOWNLOADS:
-            self.assertIn(file.name, osp.Models)
-            self.assertIn("/castillan/", file.url)
-        self.assertEqual(osp.Models.count("<"), 2)
-        self.assertTrue(osp.Models.endswith(",POS>"))
+        self.assertEqual(osp.DOWNLOADS, [], "The models are on Hugging Face")
+        self.assertEqual(osp.Models, "<papie:biblissima-textes/papie-legacy#osp/*,lemma,POS>")
 
 
 class TestOspExcluders(TestCase):

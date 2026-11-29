@@ -1,4 +1,5 @@
-from ...utils import Metadata, File, get_path
+from ...papie import papie_models
+from ...utils import Metadata
 
 DESC = Metadata(
     "Ancien Francais (ENC)",
@@ -10,35 +11,18 @@ DESC = Metadata(
 
 VERSION = "1.0.0"
 
-DOWNLOADS = [
-    File("https://github.com/chartes/deucalion-model-af/releases/download/" + VERSION + "/lemma.tar",
-         "lemma.tar"),
-    File("https://github.com/chartes/deucalion-model-af/releases/download/" + VERSION + "/CAS.tar",
-         "CAS.tar"),
-    File("https://github.com/chartes/deucalion-model-af/releases/download/" + VERSION + "/DEGRE.tar",
-         "DEGRE.tar"),
-    File("https://github.com/chartes/deucalion-model-af/releases/download/" + VERSION + "/GENRE.tar",
-         "GENRE.tar"),
-    File("https://github.com/chartes/deucalion-model-af/releases/download/" + VERSION + "/MODE.tar",
-         "MODE.tar"),
-    File("https://github.com/chartes/deucalion-model-af/releases/download/" + VERSION + "/NOMB.tar",
-         "NOMB.tar"),
-    File("https://github.com/chartes/deucalion-model-af/releases/download/" + VERSION + "/PERS.tar",
-         "PERS.tar"),
-    File("https://github.com/chartes/deucalion-model-af/releases/download/" + VERSION + "/TEMPS.tar",
-         "TEMPS.tar"),
-    File("https://github.com/chartes/deucalion-model-af/releases/download/" + VERSION + "/POS.tar",
-         "POS.tar"),
-]
+# The models are on Hugging Face (papie:), downloaded when first used or by `pie-extended download`
+DOWNLOADS = []
 
-Models = "".join([
-    "<{},MODE>".format(get_path("fro", "MODE.tar")),
-    "<{},TEMPS>".format(get_path("fro", "TEMPS.tar")),
-    "<{},PERS>".format(get_path("fro", "PERS.tar")),
-    "<{},NOMB>".format(get_path("fro", "NOMB.tar")),
-    "<{},GENRE>".format(get_path("fro", "GENRE.tar")),
-    "<{},CAS>".format(get_path("fro", "CAS.tar")),
-    "<{},DEGRE>".format(get_path("fro", "DEGRE.tar")),
-    "<{},lemma>".format(get_path("fro", "lemma.tar")),
-    "<{},POS>".format(get_path("fro", "POS.tar")),
+Models = papie_models("biblissima-textes/papie-french", "old-morph", [
+    "MODE",
+    "TEMPS",
+    "PERS",
+    "NOMB",
+    "GENRE",
+    "CAS",
+    "DEGRE",
+    "lemma",
+    "POS"
 ])
+

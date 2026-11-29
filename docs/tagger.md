@@ -5,7 +5,7 @@
 | Command | What it does |
 |---|---|
 | `pie-extended list` | Lists the available models (add `--full` for authors, description and link) |
-| `pie-extended download MODEL` | Downloads the files of a model |
+| `pie-extended download MODEL` | Downloads a model (and the files it needs) |
 | `pie-extended install-addons MODEL` | Installs what a model needs besides its files, if anything |
 | `pie-extended tag MODEL FILE...` | Tags one or several files |
 | `pie-extended details MODEL` | Prints the characters the model knows |
@@ -16,7 +16,6 @@ $ pie-extended list
 Available Models:
     - lasla (lat) : LASLA-ENC
     - fro (fro) : Ancien Francais (ENC)
-    - fr (fr) : Français classique et moderne
     - frm (frm) : Moyen Français (ENC)
     ...
 ```
@@ -81,6 +80,9 @@ This is not only a display option. A Pie model is one network *per task* (25 for
 ones that are not needed are **not loaded** and not run, which saves time and memory. The names are the ones of
 the columns, case does not matter, and an unknown name gives the list of the valid ones.
 
+`--disable-tasks` is the inverse: every column except these (`--disable-tasks morph`). The same rules apply, and `treated`
+and `SpaceAfter` are columns like the others. Disabling every column is an error.
+
 ## Rebuild the text
 
 `SpaceAfter` is on by default. It lets you write your text back from the tokens: `token` followed by a space unless
@@ -132,11 +134,11 @@ which makes tagging faster and the models lighter without noticeable change of t
 
 ## Run another model
 
-`--model_path` runs another model than the one of the package, **without touching any code**. For a Pie model, give
-the files and what each one gives, in groups `<file,task,task...>`:
+`--model_path` runs another model than the one of the package, **without touching any code**. For a model of PaPie 1.0,
+give the repository, the variant and what it gives, in groups `<papie:repository#variant,task,task...>`:
 
 ```bash
-pie-extended tag lasla text.txt --model_path "<my_lemma.tar,lemma><my_pos.tar,pos>"
+pie-extended tag lasla text.txt --model_path "<papie:my-org/my-model#variant,lemma,pos>"
 ```
 
 For a model that runs a spaCy pipeline (`grc_grecy`), the name of the pipeline is enough: see below.

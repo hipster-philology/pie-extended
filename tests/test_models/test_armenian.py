@@ -5,7 +5,7 @@ import warnings
 from unittest import TestCase
 from unittest.mock import patch
 
-from pie.utils import model_spec
+from pie_extended.spec import model_spec
 
 from pie_extended.cli.utils import get_imports, get_model, resolve_tasks
 from pie_extended.models import modules
@@ -46,20 +46,16 @@ class TestArmenianModelsDefinition(TestCase):
                 self.assertIn(name, modules)
                 self.assertEqual(get_model(name).DESC.lang, code)
 
-    def test_downloads_and_models_are_consistent(self):
-        """ Every file that is downloaded is a model, once, and all of a language come from the same record """
+    def test_models_are_the_packs_of_the_legacy_repository(self):
+        """ One pack of networks (one for each task) for each language, on Hugging Face """
         for name in MODELS:
             with self.subTest(model=name):
                 module = get_model(name)
-                spec = list(model_spec(module.Models))
-                in_models = [os.path.basename(path) for path, _ in spec]
-                in_downloads = [file.name for file in module.DOWNLOADS]
-                self.assertEqual(sorted(in_models), sorted(in_downloads))
-                self.assertEqual(len(set(in_downloads)), len(in_downloads))
-                self.assertEqual(len({re.search(r"records/(\d+)/", f.url).group(1) for f in module.DOWNLOADS}), 1)
-                tasks = [task for _, model_tasks in spec for task in model_tasks]
+                (path, tasks), = model_spec(module.Models)
+                self.assertEqual(path, "papie:biblissima-textes/papie-legacy#{}/*".format(name))
                 self.assertIn("lemma", tasks)
                 self.assertIn("pos", tasks)
+                self.assertEqual(len(set(tasks)), len(tasks))
 
     def test_the_three_models_share_one_pipeline(self):
         iterators = {name: get_imports(get_model(name)).get_iterator_and_processor()[0] for name in MODELS}
@@ -67,13 +63,13 @@ class TestArmenianModelsDefinition(TestCase):
             self.assertIsInstance(iterator.tokenizer, ArmenianTokenizer, name)
 
     def test_asking_for_lemma_and_pos_only_loads_two_models(self):
-        """ One Pie model per task: 25 for Eastern Armenian, only the two needed are loaded """
+        """ One network per task: 25 for Eastern Armenian, only the two heads that are needed are run """
         for name in MODELS:
             with self.subTest(model=name):
                 module = get_model(name)
                 selected, reduced = resolve_tasks(name, ["lemma", "pos"], list(model_spec(module.Models)))
                 self.assertEqual(selected, ["lemma", "pos"])
-                self.assertEqual(len(reduced), 2)
+                self.assertEqual([sorted(tasks) for _, tasks in reduced], [["lemma", "pos"]])
 
 
 class TestArmenianTokenizer(TestCase):

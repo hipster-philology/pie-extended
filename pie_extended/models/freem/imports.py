@@ -1,8 +1,8 @@
-from ..fr.tokenizer import FrMemorizingTokenizer
+from .tokenizer import FrMemorizingTokenizer
 from pie_extended.pipeline.iterators.proto import DataIterator
 from pie_extended.pipeline.postprocessor.proto import RenamedTaskProcessor
 from pie_extended.pipeline.postprocessor.memory import MemoryzingProcessor
-from ..fr.processor import FrGlueProcessor
+from .processor import FrGlueProcessor
 
 
 def get_iterator_and_processor(max_tokens=256):

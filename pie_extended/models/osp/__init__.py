@@ -1,4 +1,5 @@
-from ...utils import Metadata, File, get_path
+from ...papie import papie_models
+from ...utils import Metadata
 
 DESC = Metadata(
         "Old Castilian (dummy models)",
@@ -10,13 +11,11 @@ DESC = Metadata(
 
 _RELEASE = "https://github.com/Biblissima-Textes-Global-Corpora/dummy-models/releases/download/castillan/"
 
-DOWNLOADS = [
-        File(_RELEASE + "lemma-pos.best.tar", "lemma-pos.tar"),
-        File(_RELEASE + "pos-lemma.best.tar", "pos-lemma.tar")
-]
+# The models are on Hugging Face (papie:), downloaded when first used or by `pie-extended download`
+DOWNLOADS = []
 
 
-Models = "<{},lemma><{},POS>".format(
-        get_path("osp", "lemma-pos.tar"),
-        get_path("osp", "pos-lemma.tar")
-)
+Models = papie_models("biblissima-textes/papie-legacy", "osp/*", [
+    "lemma",
+    "POS"
+])

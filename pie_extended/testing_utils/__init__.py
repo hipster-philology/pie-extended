@@ -2,7 +2,7 @@ from typing import List, Tuple
 from pie_extended.pipeline.iterators.proto import DataIterator
 from pie_extended.pipeline.postprocessor.proto import ProcessorPrototype
 from pie_extended.tagger import ExtensibleTagger
-from pie.utils import model_spec
+from pie_extended.spec import model_spec
 from pie_extended.cli.utils import get_imports
 
 

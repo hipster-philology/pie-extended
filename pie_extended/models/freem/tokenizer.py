@@ -8,7 +8,7 @@ from pie_extended.pipeline.tokenizers.utils.excluder import (
     ReferenceExcluder,
     CharRegistry
 )
-from pie_extended.models.fr.excluders import FrenchCliticsExcluder, ABBREVIATIONS, AujourdhuiExcluder
+from pie_extended.models.freem.excluders import FrenchCliticsExcluder, ABBREVIATIONS, AujourdhuiExcluder
 
 _Dots_except_apostrophe = r".?!\"“”\"«»…\[\]\(\)„“"
 

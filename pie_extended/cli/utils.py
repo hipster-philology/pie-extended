@@ -9,11 +9,13 @@ from .. import models
 from ..utils import Metadata, PATH, get_path
 from ..tagger import ExtensibleTagger
 from ..backends import BACKENDS
-from ..composite_tagger import SOTER
+from ..composite_tagger import ENGINE_PREFIXES
+from ..papie import PAPIE
+from ..wrappers import resolve
 from ..utils import ObjectCreator
 from ..pipeline.postprocessor.proto import SelectTasksProcessor
 from ..pipeline.postprocessor.spacing import SpaceAfterProcessor
-from pie.utils import model_spec
+from ..spec import model_spec
 
 
 def get_model(model: str):
@@ -22,11 +24,14 @@ def get_model(model: str):
     :param model: Module Name
     :return: Module
     """
-    return import_module("{}.{}".format(models.__name__, model))
+    package, generic = resolve(model)
+    if generic is not None:
+        return generic
+    return import_module("{}.{}".format(models.__name__, package))
 
 
 def get_imports(module):
-    return import_module("{}.{}".format(module.__name__, "imports"))
+    return getattr(module, "IMPORTS", None) or import_module("{}.{}".format(module.__name__, "imports"))
 
 
 # Seconds to wait for the server (connection, then between two chunks of data)
@@ -65,19 +70,37 @@ def _download(url, filename):
     sys.stdout.write('\n')
 
 
+def download_papie(module: str) -> Iterable[str]:
+    """ Fetches the models of PaPie 1.0 of a module from Hugging Face (only the files of the variant: no pickle) """
+    from ..papie import parse
+    spec = getattr(get_model(module), "Models", "")
+    repos = [parse(path) for path, _ in model_spec(spec) if path.startswith(PAPIE)]
+    from huggingface_hub import snapshot_download
+    for repo, variant, revision in repos:
+        patterns = None
+        if variant:
+            patterns = ["papie.json", "pie_thunder.json", variant if variant.endswith("/*") else variant + "/*"]
+        snapshot_download(repo, revision=revision, allow_patterns=patterns)
+        yield "{}{}".format(repo, "#" + variant if variant else "")
+
+
 def download(module: str) -> Iterable[Union[str, int]]:
-    """ Download dependencies for the given module
+    """ Download dependencies for the given module: its files, and its models of PaPie 1.0 (from Hugging Face)
 
     :param module: Module for which to download models and static files in general
     """
     lemmatizer = get_model(module)
-    os.makedirs(os.path.join(PATH, module), exist_ok=True)
-    yield len(lemmatizer.DOWNLOADS)
+    package = lemmatizer.__name__.rsplit(".", 1)[-1]  # `module` may be a model of Hugging Face that a package wraps
+    if lemmatizer.DOWNLOADS:
+        os.makedirs(os.path.join(PATH, package), exist_ok=True)
+    papie_models = [path for path, _ in model_spec(getattr(lemmatizer, "Models", "")) if path.startswith(PAPIE)]
+    yield len(lemmatizer.DOWNLOADS) + len(papie_models)
     for file in lemmatizer.DOWNLOADS:
-
-        new_path = get_path(module, file.name)
+        new_path = get_path(package, file.name)
         _download(file.url, new_path)
         yield file.name
+    if papie_models:
+        yield from download_papie(module)
 
 
 def get_list() -> Iterable[Tuple[str, Metadata]]:
@@ -87,6 +110,24 @@ def get_list() -> Iterable[Tuple[str, Metadata]]:
         desc = getattr(get_model(module), "DESC", None)
         if desc:
             yield module, desc
+
+
+def all_but(model: str, disabled: Iterable[str], spec: List[Tuple[str, List[str]]]) -> List[str]:
+    """ The output columns of a model, but the disabled ones (case insensitive)
+
+    :raises ValueError: If a column does not exist for this model, or if none would be left
+    """
+    probe = get_imports(get_model(model)).get_iterator_and_processor()[1]
+    outputs = list(probe.set_tasks(sorted({task for _, tasks in spec for task in tasks})))
+    lookup = {name.lower(): name for name in outputs}
+    unknown = [name for name in disabled if name.strip().lower() not in lookup]
+    if unknown:
+        raise ValueError("Unknown task(s) {} for {}. Available: {}".format(", ".join(unknown), model, ", ".join(outputs)))
+    off = {name.strip().lower() for name in disabled}
+    kept = [name for name in outputs if name.lower() not in off]
+    if not kept:
+        raise ValueError("Cannot disable every task of {} ({})".format(model, ", ".join(outputs)))
+    return kept
 
 
 def resolve_tasks(model: str, requested: Iterable[str], spec: List[Tuple[str, List[str]]]
@@ -135,7 +176,8 @@ def resolve_tasks(model: str, requested: Iterable[str], spec: List[Tuple[str, Li
 
 def get_tagger(model: str, batch_size: int = 16, device="cpu", model_path=None,
                quantize: bool = True, cache: bool = True, tasks: Optional[Iterable[str]] = None,
-               cache_size: Optional[int] = None, num_threads: Optional[int] = None) -> ExtensibleTagger:
+               cache_size: Optional[int] = None, num_threads: Optional[int] = None,
+               disable: Optional[Iterable[str]] = None) -> ExtensibleTagger:
     """ Retrieve the tagger
 
     :param model: Module of the tagger
@@ -150,29 +192,35 @@ def get_tagger(model: str, batch_size: int = 16, device="cpu", model_path=None,
         for them are not loaded. None means everything. This is not the same as the tasks given to `add_model` or to
         the constructor of a tagger (what a model computes): from the columns, `get_tagger` works out what has to be
         computed, and keeps the columns in `tagger.selected_outputs` for `get_pipeline`.
+    :param disable: The output columns you do not want: all the others are kept. The inverse of `tasks`, and the same
+        rules apply (what is not needed is not loaded or run). Not with `tasks`
     :param cache_size: Size of the embedding cache
     :param num_threads: Number of torch threads
     :return: Tagger
     """
     module = get_model(model)
-    if model_path and "<" not in model_path and getattr(module, "Backend", "pie") in ("spacy", "composite"):
+    if model_path and "<" not in model_path and getattr(module, "Backend", "composite") in ("spacy", "composite"):
         # Only the name of a spaCy pipeline: it has to give what the model gives
         model_tasks = [task for _, tasks_of_model in model_spec(module.Models) for task in tasks_of_model]
         model_path = "<{},{}>".format(model_path, ",".join(model_tasks))
     spec = list(model_spec(model_path or getattr(module, "Models")))
     selected = None
+    if disable:
+        if tasks:
+            raise ValueError("`tasks` and `disable` cannot be used together")
+        tasks = all_but(model, disable, spec)
     if tasks:
         selected, spec = resolve_tasks(model, tasks, spec)
 
     disambiguator = getattr(get_imports(module), "Disambiguator", None)
     if isinstance(disambiguator, ObjectCreator):
         disambiguator = disambiguator.create()
-    backend = getattr(module, "Backend", "pie")
+    backend = getattr(module, "Backend", "composite")
     if backend not in BACKENDS:
         raise ValueError("Unknown Backend {!r} for the model {}. Available: {}".format(
             backend, model, ", ".join(sorted(BACKENDS))))
-    if backend == "spacy" and (len(spec) > 1 or spec[0][0].startswith(SOTER)):
-        backend = "composite"  # The tasks come from several engines (a lemmatizer, a spaCy pipeline...)
+    if any(path.startswith(ENGINE_PREFIXES) for path, _ in spec) or (backend == "spacy" and len(spec) > 1):
+        backend = "composite"  # The tasks come from several engines (PaPie 1.0, a lemmatizer, a spaCy pipeline...)
     tagger_class = BACKENDS[backend]
     tagger = tagger_class(disambiguation=disambiguator, batch_size=batch_size, device=device,
                           quantize=quantize, cache=cache, cache_size=cache_size, num_threads=num_threads)

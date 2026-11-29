@@ -46,7 +46,7 @@ command line, one token can give several lines (here `uirumque` and its enclitic
 
 `model_path`
 : Another model than the one of the package. For a Pie model, its files and tasks:
-  `"<file.tar,lemma><other.tar,pos>"`. For a spaCy model, the name of the pipeline is enough:
+  `"<papie:org/repo#variant,lemma,pos>"`. For a spaCy model, the name of the pipeline is enough:
   `model_path="grc_proiel_sm"` (see {doc}`backends`).
 
 ## Choose the columns
@@ -275,14 +275,16 @@ A model is a Python package in `pie_extended/models/`. Call it `foo`:
      and a link. It feeds `pie-extended list` and the table of {doc}`models`.
 
    `DOWNLOADS`
-   : The files to download, a list of {class}`~pie_extended.utils.File` (URL, local name). `[]` if there is nothing.
+   : The files to download besides the model, a list of {class}`~pie_extended.utils.File` (URL, local name). `[]` if
+     there is nothing.
 
    `Models`
-   : A string telling which file gives which task: `<file,task,task><file,task>`. Use
-     {func}`~pie_extended.utils.get_path` for the files.
+   : Where the model is, and which tasks it gives: `<papie:repository#variant,task,task>`, written by
+     {func}`~pie_extended.papie.papie_models` (a variant `pack/*` is the networks of a language, one for each task).
 
    ```python
-   from pie_extended.utils import Metadata, File, get_path
+   from pie_extended.papie import papie_models
+   from pie_extended.utils import Metadata
 
    DESC = Metadata(
        "Foo",
@@ -292,15 +294,9 @@ A model is a Python package in `pie_extended/models/`. Call it `foo`:
        "A link to more information"
    )
 
-   DOWNLOADS = [
-       File("https://example.org/lemma.tar", "lemma.tar"),
-       File("https://example.org/pos.tar", "pos.tar"),
-   ]
+   DOWNLOADS = []
 
-   Models = "<{},lemma><{},pos>".format(
-       get_path("foo", "lemma.tar"),
-       get_path("foo", "pos.tar"),
-   )
+   Models = papie_models("my-org/papie-foo", "default", ["lemma", "pos"])
    ```
 
 4. In `pie_extended/models/foo/imports.py`, define:

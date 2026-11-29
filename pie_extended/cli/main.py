@@ -4,9 +4,26 @@ import requests
 
 from pie_extended.cli import utils
 from pie_extended.spacy_tagger import PipelineNotFound
+from pie_extended.wrappers import wrap_as, wrappers
 from typing import Iterable
 
-MODELS = [name for name, *_ in utils.get_list()]
+
+
+class ModelName(click.ParamType):
+    """ The name of a model of the package (`lasla`), or a model of Hugging Face (`organisation/repository#variant`) """
+    name = "model"
+
+    def convert(self, value, param, ctx):
+        try:
+            utils.get_model(value)
+        except ValueError as error:
+            self.fail(str(error), param, ctx)
+        except Exception as error:  # A model of the Hub that cannot be read
+            self.fail("{}: {}".format(type(error).__name__, error), param, ctx)
+        return value
+
+
+MODEL = ModelName()
 
 
 @click.group("pie-ext")
@@ -19,12 +36,15 @@ def pie_ext():
 def print_list(full):
     """ List available model to download and use """
     click.echo("Available Models:")
+    wrapped = {package: key for key, package in wrappers().items()}
     for module, desc in utils.get_list():
         click.echo("\t- {} ({}) : {}".format(
             click.style(module, bold=True),
             desc.lang,
             click.style(desc.title, underline=True)
         ))
+        if module in wrapped:
+            click.echo("\t\tWraps: {}".format(wrapped[module]))
         if full:
             click.echo("\t\tAuthor(s): {}".format(", ".join(desc.authors)))
             click.echo("\t\tDescription(s): {}".format(desc.description))
@@ -32,7 +52,7 @@ def print_list(full):
 
 
 @pie_ext.command("download")
-@click.argument("model", type=click.Choice(MODELS, case_sensitive=False))
+@click.argument("model", type=MODEL)
 def download(model):
     """ Download a [model] for future availability. Check list for available models"""
     click.echo(click.style("Starting downloading...", bold=True))
@@ -44,11 +64,13 @@ def download(model):
                 click.echo("- {} downloaded".format(file))
     except requests.RequestException as e:
         raise click.ClickException("Download failed ({}). Nothing was kept for the failed file.".format(e)) from e
+    except (ValueError, ImportError) as e:
+        raise click.ClickException(str(e)) from e
     click.echo(click.style("Finished !", bold=True))
 
 
 @pie_ext.command("tag")
-@click.argument("model", type=click.Choice(MODELS, case_sensitive=False))
+@click.argument("model", type=MODEL)
 @click.argument("filepath", nargs=-1, type=click.Path(exists=True, dir_okay=False))
 @click.option("--no-tokenizer", "no_tokenizer", is_flag=True,
               help="Do not apply advanced tokenizer: new line = one word, two new lines = one sentence")
@@ -83,28 +105,42 @@ def download(model):
               help="Size of the embedding cache")
 @click.option("--num-threads", "num_threads", type=int, default=None,
               help="Number of torch threads")
+@click.option("--wrap", "wrap", type=str, default=None,
+              help="For a model of Hugging Face that nothing wraps: the model of the package whose tokenizer, tagset and "
+                   "disambiguation are used (e.g. lasla)")
+@click.option("--disable-tasks", "disable_tasks", type=str, default=None,
+              help="Comma separated list of columns that you do not want (the others are produced): the inverse of --tasks")
 def tag(model: str, filepath: str, allowed_failure: int, batch_size: int, device: str, debug: bool,
         model_path: str,
         reset_patterns: bool, add_pattern: Iterable[str],
         no_tokenizer: bool = False,
         max_tokens: int = 64,
         tasks: str = None, no_quantize: bool = False, no_cache: bool = False,
-        cache_size: int = None, num_threads: int = None, space_after: bool = True):
+        cache_size: int = None, num_threads: int = None, space_after: bool = True,
+        disable_tasks: str = None, wrap: str = None):
     """ Tag as many [filepath] as you want with [model] """
     from tqdm import tqdm
     if space_after and no_tokenizer:
         raise click.UsageError(
             "--no-tokenizer cannot be used with the SpaceAfter column (the original spacing is lost in "
             "pre-tokenized input): add --no-space-after")
+    if wrap:
+        try:
+            wrap_as(model, wrap)
+        except ValueError as e:
+            raise click.BadParameter(str(e), param_hint="--wrap") from e
+    elif model in wrappers().values():
+        click.echo("{} wraps {}".format(model, {v: k for k, v in wrappers().items()}[model]), err=True)
     click.echo(click.style("Getting the tagger", bold=True))
     try:
         tagger = utils.get_tagger(
             model, batch_size=batch_size, device=device, model_path=model_path,
             quantize=not no_quantize, cache=not no_cache, cache_size=cache_size, num_threads=num_threads,
+            disable=[t for t in disable_tasks.split(",") if t.strip()] if disable_tasks else None,
             tasks=[t for t in tasks.split(",") if t.strip()] if tasks else None
         )
     except ValueError as e:
-        raise click.BadParameter(str(e), param_hint="--tasks") from e
+        raise click.BadParameter(str(e), param_hint="--tasks/--disable-tasks") from e
     except PipelineNotFound as e:  # spaCy: nothing to `download`
         click.echo(str(e))
         if debug:
@@ -140,7 +176,7 @@ def tag(model: str, filepath: str, allowed_failure: int, batch_size: int, device
 
 
 @pie_ext.command("install-addons")
-@click.argument("model", type=click.Choice(MODELS, case_sensitive=False))
+@click.argument("model", type=MODEL)
 def install(model):
     """ Install addons for specific models"""
     click.echo(click.style("Installing add-ons", bold=True))
@@ -167,7 +203,7 @@ def build_lexicons(category_key: str, files: Iterable[str], lemma_key: str, disa
 
 
 @pie_ext.command("details")
-@click.argument("model", type=click.Choice(MODELS, case_sensitive=False))
+@click.argument("model", type=MODEL)
 @click.option("--model_path", type=str, default=None,
               help="Provide this with your own model path if you want to test it")
 def details(model: str, model_path: str = None):

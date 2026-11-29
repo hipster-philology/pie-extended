@@ -1,4 +1,5 @@
-from ...utils import Metadata, File, get_path
+from ...papie import papie_models
+from ...utils import Metadata
 
 
 DESC = Metadata(
@@ -10,16 +11,10 @@ DESC = Metadata(
 )
 
 VERSION = "v0.0.1"
-DOWNLOADS = [
-    File("https://github.com/DEFI-COLaF/modeles-papie/releases/download/" + VERSION +
-         "/PaPie_Lemma_finetune-WIKI2TTB-v0.0.1.tar",
-         "lemma.tar"),
-    File("https://github.com/DEFI-COLaF/modeles-papie/releases/download/" + VERSION +
-         "/PaPie_POS_WIKITTB-v0.0.1.tar",
-         "pos.tar"),
-]
+# The models are on Hugging Face (papie:), downloaded when first used or by `pie-extended download`
+DOWNLOADS = []
 
-Models = "".join([
-    "<{},lemma>".format(get_path("occ_cont", "lemma.tar")),
-    "<{},pos>".format(get_path("occ_cont", "pos.tar"))
+Models = papie_models("biblissima-textes/papie-legacy", "occ_cont/*", [
+    "lemma",
+    "pos"
 ])

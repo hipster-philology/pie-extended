@@ -1,7 +1,7 @@
 from typing import Generator, List, Optional
 import regex as re
 import string
-from pie.tagger import regexsplitter, SECTION, FULLSTOP
+from ...spec import regexsplitter, SECTION, FULLSTOP
 
 WORD = r'([{}])'.format(string.punctuation)
 

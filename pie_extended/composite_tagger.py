@@ -2,8 +2,11 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 from .soter import DEFAULT_REPO, CONVENTIONS, SoterLemmatizer
 from .tagger import ExtensibleTagger
+from .papie import PAPIE, PapieTagger, parse as parse_papie
 
 SOTER = "soter:"
+# What names an engine that is not a spaCy pipeline
+ENGINE_PREFIXES = (SOTER, PAPIE)
 
 
 class CompositeTagger(ExtensibleTagger):
@@ -22,10 +25,12 @@ class CompositeTagger(ExtensibleTagger):
     ('spacy', 'grc_perseus_sm', None)
     """
     def __init__(self, device: str = "cpu", batch_size: int = 100, lower: bool = False, disambiguation=None,
+                 quantize: bool = False, cache: bool = False, num_threads=None, cache_size=None,
                  **ignored):
-        # quantize/cache/cache_size/num_threads are PaPie options: they have no meaning here
+        # quantize, cache and num_threads are for the engines that use them (Pie, PaPie 1.0)
         super(CompositeTagger, self).__init__(device=device, batch_size=batch_size, lower=lower,
-                                              disambiguation=disambiguation, quantize=False, cache=False)
+                                              disambiguation=disambiguation, quantize=quantize, cache=cache,
+                                              num_threads=num_threads, cache_size=cache_size)
         self.engines: List[Tuple[object, List[str]]] = []
         self._owner: Dict[str, str] = {}
 
@@ -35,6 +40,8 @@ class CompositeTagger(ExtensibleTagger):
         if model_path.startswith(SOTER):
             repo, _, convention = model_path[len(SOTER):].partition("#")
             return "soter", repo or DEFAULT_REPO, convention or None
+        if model_path.startswith(PAPIE):
+            return "papie", model_path[len(PAPIE):], None
         return "spacy", model_path, None
 
     def add_model(self, model_path: str, *tasks: str) -> None:
@@ -46,6 +53,9 @@ class CompositeTagger(ExtensibleTagger):
         if taken:
             raise ValueError("{} already given by {}".format(", ".join(taken), ", ".join(sorted({self._owner[t] for t in taken}))))
 
+        if model_path.endswith(".tar"):
+            raise ValueError("{}: the models of PaPie 0.x are not run by this version (PaPie 1.0): use pie-extended 1.0.x, "
+                             "or a model of Hugging Face (papie:...)".format(model_path))
         kind, name, option = self.engine_of(model_path)
         if kind == "soter":
             unknown = [task for task in tasks if task not in SoterLemmatizer.TASKS]
@@ -55,6 +65,10 @@ class CompositeTagger(ExtensibleTagger):
                 raise ValueError("Unknown convention {!r} for Sôtêr. Available: {}".format(option, ", ".join(CONVENTIONS)))
             engine = SoterLemmatizer(repo=name, convention=option or "perseus", device=self.device,
                                      batch_size=self.batch_size).load()
+        elif kind == "papie":
+            repo, variant, revision = parse_papie(name)
+            engine = PapieTagger(repo, variant, revision, tasks=tasks, device=self.device, batch_size=self.batch_size,
+                                   quantize=self.quantize, num_threads=self.engine_options.get("num_threads")).load()
         else:
             from .spacy_tagger import SpacyTagger  # spaCy is an optional dependency
             engine = SpacyTagger(device=self.device, batch_size=self.batch_size, pipeline=name, tasks=tasks)

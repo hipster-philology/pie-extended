@@ -16,20 +16,19 @@ Every model needs the package ({doc}`install`) and a recent PyTorch (it comes wi
 on the disk (in `downloads/`, or in `PIE_EXTENDED_DOWNLOADS`). The sizes are the ones of the downloads when this was
 written, rounded:
 
-| Model | `pie-extended download` | `pie-extended install-addons` | More |
+| Model | `pie-extended download` (from Hugging Face) | `pie-extended install-addons` | More |
 |---|---|---|---|
-| `lasla` | 340 MB: 9 models and the 3 lexicons of the disambiguation | nothing | |
-| `fro` | 288 MB (9 models) | nothing | |
-| `frm` | 313 MB (9 models) | nothing | |
-| `fr` | 283 MB (8 models) | nothing | |
-| `freem` | 128 MB (2 models) | nothing | |
-| `grc` | 366 MB (10 models) | nothing | |
-| `dum` | 85 MB (2 models) | nothing | |
-| `occ_cont` | 38 MB (2 models) | nothing | |
-| `osp` | 48 MB (2 models) | nothing | placeholder models |
-| `hy_hye` | 638 MB (25 models) | nothing | |
-| `hy_hyw` | 1 GB (30 models) | nothing | |
-| `hy_xcl` | 296 MB (15 models) | downloads the treebank (about 13 MB, and an internet connection) and learns the clitics: keeps 160 KB | |
+| `lasla` | the model | nothing | |
+| `fro` | the model | nothing | |
+| `frm` | the model | nothing | |
+| `freem` | the model | nothing | |
+| `grc` | the model | nothing | lemma (LSJ headwords) and universal POS only |
+| `dum` | the lemmatizer (the POS model was not converted) | nothing | |
+| `occ_cont` | the model | nothing | |
+| `osp` | the model | nothing | placeholder models |
+| `hy_hye` | the model | nothing | |
+| `hy_hyw` | the model | nothing | |
+| `hy_xcl` | the pack of 15 networks | downloads the treebank (about 13 MB, and an internet connection) and learns the clitics: keeps 160 KB | |
 | `grc_soter` | nothing | installs `grc_perseus_sm` (43 MB) and fetches Sôtêr (7.5 MB, from Hugging Face) | `pip install "pie-extended[soter]"`: transformers, spaCy and GreCy |
 | `grc_grecy` | nothing | installs the spaCy pipeline (`grc_perseus_trf`: 476 MB; the small ones: 43 MB) | `pip install "pie-extended[grecy]"`: spaCy, spacy-transformers (for a transformer pipeline) and GreCy |
 
@@ -49,15 +48,15 @@ The morphological tasks are merged in one `morph` column.
 - Homographs are **disambiguated** with lexicons (`sum1`, `qui1`), that are downloaded with the model. The `Dis` column
   tells how a decision was taken. If you ask for columns without `lemma`, the disambiguation is skipped.
 
-### French (`fro`, `frm`, `fr`, `freem`) and Middle Dutch (`dum`)
+### French (`fro`, `frm`, `freem`) and Middle Dutch (`dum`)
 
-Old French (`fro`), Middle French (`frm`), Classical French (`fr`) and Early Modern French (`freem`). Their
+Old French (`fro`), Middle French (`frm`) and Early Modern French (`freem`). Their
 morphological tasks (`MODE`, `TEMPS`, `PERS`, `NOMB`, `GENRE`, `CAS`, and `DEGRE`) are merged in `morph`. `fro`, `frm`
 and `freem` share the same post-processing. `dum` has only `lemma` and `pos` and cuts the text on spaces.
 
 ### Ancient Greek (`grc`, `grc_grecy`)
 
-`grc` is a Pie model with ten tasks. `grc_grecy` runs the [GreCy](https://github.com/jmyerston/greCy) spaCy pipelines
+`grc` is `biblissima-textes/papie-greek#gold`: the lemma aligned to the headwords of the LSJ and the universal POS, nothing else. `grc_grecy` runs the [GreCy](https://github.com/jmyerston/greCy) spaCy pipelines
 instead, by default `grc_perseus_trf` (the Perseus treebank, with a transformer). Its tasks are `lemma`, `pos`, `tag`
 and `morph` (UD features). Elisions (`δι'`) are kept in their word, and the apostrophe is given to the model as U+02BC,
 as GreCy requires: your spelling stays in `token`.

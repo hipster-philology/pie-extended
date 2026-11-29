@@ -78,9 +78,9 @@ A few words mean different things depending on the type of model, so here is how
 
 | | Pie model | spaCy model |
 |---|---|---|
-| What *the model* is | files (`.tar`), one for each task | the name of a spaCy pipeline |
-| What `--model_path` takes | files and tasks: `"<lemma.tar,lemma><pos.tar,pos>"` | the name: `grc_proiel_sm` (or `"<grc_proiel_sm,lemma,pos>"`) |
-| What `pie-extended download` does | fetches the files | nothing |
+| What *the model* is | a model of Hugging Face (`papie:`) | the name of a spaCy pipeline |
+| What `--model_path` takes | the model and its tasks: `"<papie:biblissima-textes/papie-latin#morph,lemma,pos>"` | the name: `grc_proiel_sm` (or `"<grc_proiel_sm,lemma,pos>"`) |
+| What `pie-extended download` does | fetches the model | nothing |
 | What `pie-extended install-addons` does | nothing, or what the model needs (`hy_xcl`) | installs the spaCy pipeline |
 
 ## Quick start

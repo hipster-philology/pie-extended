@@ -16,7 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 class TestImportingTheBackends(TestCase):
     def test_one_place_for_all_of_them(self):
-        self.assertEqual(BACKENDS, {"pie": ExtensibleTagger, "spacy": SpacyTagger, "composite": CompositeTagger})
+        self.assertEqual(BACKENDS, {"spacy": SpacyTagger, "composite": CompositeTagger})
         self.assertTrue(issubclass(PipelineNotFound, FileNotFoundError))
         self.assertEqual(SoterLemmatizer.TASKS, ("lemma",))
 
@@ -54,17 +54,17 @@ class TestTheBackendOfAModel(TestCase):
                 return type(get_tagger(model)).__name__
 
     def test_the_tagger_follows_the_backend(self):
-        self.assertEqual(self.tagger_of("fro"), "ExtensibleTagger")
+        self.assertEqual(self.tagger_of("fro"), "CompositeTagger")  # PaPie 1.0 is an engine of the composite tagger
         self.assertEqual(self.tagger_of("grc_grecy"), "SpacyTagger")
         self.assertEqual(self.tagger_of("grc_soter"), "CompositeTagger")
 
-    def test_unknown_backend_is_an_error_and_not_the_pie_tagger(self):
-        """ A typo (`"spaCy"`) used to make a Pie tagger, that then failed in a confusing way """
+    def test_unknown_backend_is_an_error(self):
+        """ A typo (`"spaCy"`) is an error that lists the backends """
         with self.assertRaises(ValueError) as raised:
             self.tagger_of("grc_grecy", backend="spaCy")
         message = str(raised.exception)
         self.assertIn("'spaCy'", message)
-        self.assertIn("composite, pie, spacy", message)
+        self.assertIn("composite, spacy", message)
 
 
 class Stateless:

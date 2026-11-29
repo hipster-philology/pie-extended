@@ -2,11 +2,7 @@ import os
 import warnings
 from typing import Optional, Dict, Generator, Type, List
 
-from pie.utils import shutup
-
-with shutup():
-    from pie.tagger import Tagger
-    from pie import utils
+from . import spec as utils
 
 from .pipeline.formatters.proto import Formatter
 from .pipeline.disambiguators.proto import Disambiguator
@@ -14,8 +10,12 @@ from .pipeline.iterators.proto import DataIterator
 from .pipeline.postprocessor.proto import ProcessorPrototype
 
 
-class ExtensibleTagger(Tagger):
-    """
+class ExtensibleTagger:
+    """ What every backend shares: the tokenization and exclusion (iterator), the post-processing, `SpaceAfter`, the
+    disambiguation and the formatting. A backend only has to give `add_model` and `tag` (see `SpacyTagger` and
+    `CompositeTagger`, whose engines include the models of PaPie 1.0).
+
+    Nothing here needs PaPie: it is imported when a model is loaded.
 
     :param quantize: Use Int8 quantization
     :param cache: Use cache
@@ -31,18 +31,25 @@ class ExtensibleTagger(Tagger):
             extra["cache_size"] = cache_size
         if num_threads is not None:
             extra["num_threads"] = num_threads
-        super(ExtensibleTagger, self).__init__(
-            device=device,
-            batch_size=batch_size,
-            lower=lower,
-            quantize=quantize,
-            cache=cache,
-            **extra
-        )
+        self.device = device
+        self.batch_size = batch_size
+        self.lower = lower
+        self.quantize = quantize
+        self.cache = cache
+        self.engine_options = extra
+        self.models: list = []
         self.disambiguation: Optional[Disambiguator] = disambiguation
         # The columns of the output that are asked for (None: all of them). Not what the models compute: that is
         # given to `add_model`. `get_tagger(tasks=...)` sets it, `get_pipeline` makes the pipeline follow it.
         self.selected_outputs: Optional[List[str]] = None
+
+    def add_model(self, model_path: str, *tasks: str) -> None:
+        """ Adds a model that gives `tasks`: what a backend implements """
+        raise NotImplementedError("{} is a base: use CompositeTagger or SpacyTagger".format(type(self).__name__))
+
+    def tag(self, sents, lengths=None, **kwargs):
+        """ Tags tokenized sentences: ([[(token, (a value for each task))]], tasks). What a backend implements """
+        raise NotImplementedError("{} is a base: use CompositeTagger or SpacyTagger".format(type(self).__name__))
 
     def tag_file(self, fpath: str, iterator: DataIterator, processor: ProcessorPrototype, no_tokenizer: bool = False):
         # Read content of the file
@@ -159,3 +166,7 @@ class ExtensibleTagger(Tagger):
 
         if formatter:
             yield formatter.write_footer()
+
+
+
+BaseTagger = ExtensibleTagger  # Name used in 2.0.0 (pre-release)

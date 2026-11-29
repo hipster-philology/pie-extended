@@ -1,4 +1,4 @@
-from pie_extended.models.fr.imports import get_iterator_and_processor
+from pie_extended.models.freem.imports import get_iterator_and_processor
 from pie_extended.testing_utils import FakeTagger
 from typing import List
 
@@ -16,7 +16,7 @@ def make_controller(sentences: List[str]):
     return tagger, iterator, processor
 
 
-class TestFr(TestCase):
+class TestFreem(TestCase):
     """
     def test_elision_apostrophe(self):
         string = "q'il meurt"
