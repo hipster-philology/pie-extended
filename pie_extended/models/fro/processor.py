@@ -28,9 +28,6 @@ class FroRulesProcessor(RuleBasedProcessor):
             annotation["lemma"] = str(roman_number(annotation["form"]))
         return annotation
 
-    def __init__(self, *args, **kwargs):
-        super(FroRulesProcessor, self).__init__(*args, **kwargs)
-
 
 class FroGlueProcessor(GlueProcessor):
     """ We glue morphological features into one column
@@ -46,8 +43,5 @@ class FroGlueProcessor(GlueProcessor):
                                  "GENRE": "GENRE=x",
                                  "PERS.": "PERS.=x"}
 
-    def __init__(self, *args, **kwargs):
-        super(FroGlueProcessor, self).__init__(*args, **kwargs)
-    
     def _get_glued(self, glued_task: str, token_dict: Dict[str, str]):
         return token_dict[glued_task]  # Tempfix because tasks contains their own name

@@ -1,14 +1,14 @@
 import regex as re
-from pie_extended.pipeline.tokenizers.memorizing import MemorizingTokenizer
-from typing import List, Generator, Tuple
+from pie_extended.pipeline.tokenizers.rules import RuleTokenizer
+from typing import List, Tuple
 import unicodedata
 from pie_extended.pipeline.tokenizers.utils.excluder import (
     ReferenceExcluder,
+    CharRegistry,
     DEFAULT_CHAR_REGISTRY,
     chars
 )
 
-_Dots_except_apostrophe = r".?!\"“”\"«»…\[\]\(\)„“"
 _SpaceNormalizer = re.compile(r"(\s+)")
 _APO = chars.APOSTROPHE
 
@@ -38,7 +38,7 @@ _WORD_SUBS = [
 ]
 
 
-class OccMemorizingTokenizer(MemorizingTokenizer):
+class OccMemorizingTokenizer(RuleTokenizer):
     """ Occitan Tokenizer with memorizing capacities (for normalization steps)
 
     This tokenizer is based on a Perl script published by Marianne Verges-Couret in 2019
@@ -46,11 +46,6 @@ class OccMemorizingTokenizer(MemorizingTokenizer):
     (Miletić, 2023) that was also derived from the work in project RESTAURE.
     It was adapted by Oriane Nedey in python and then adapted to Pie-Extended
     """
-    _sentence_boundaries = re.compile(
-        r"([" + _Dots_except_apostrophe + r"]+\s*)+"
-    )
-    re_add_space_around_punct = re.compile(r"(\s*)([^\w\s])(\s*)")
-
     # Define a pattern that matches any punctuation or symbol, with exceptions
     re_in_non_amb = re.compile(rf"(?![{_APO}\-,.<>])"+r"[\p{P}\p{S}]")
 
@@ -59,31 +54,20 @@ class OccMemorizingTokenizer(MemorizingTokenizer):
 
     re_split_match = re.compile(rf"(\.{2,})|({re_in_non_amb.pattern})|{re_tags.pattern}")
 
+    def new_char_registry(self) -> CharRegistry:
+        return DEFAULT_CHAR_REGISTRY
+
+    def excluders(self, registry: CharRegistry) -> Tuple[ReferenceExcluder, ...]:
+        return (ReferenceExcluder(char_registry=registry),)
+
     def __init__(self):
         super(OccMemorizingTokenizer, self).__init__()
-        self.tokens = []
-        self.char_registry = DEFAULT_CHAR_REGISTRY
-        self.normalizers: Tuple[ReferenceExcluder] = (
-            ReferenceExcluder(char_registry=self.char_registry),
-        )
         self.re_split_step_one = re.compile(
             rf"(?:{self.normalizers[0].re.pattern})|({self.re_in_non_amb.pattern}|\s|\.{2,}|{self.re_tags.pattern})"
         )
 
-    @staticmethod
-    def _sentence_tokenizer_merge_matches(match):
-        """ Best way we found to deal with repeating groups"""
-        start, end = match.span()
-        return match.string[start:end] + "<SPLIT>"
-
     def _real_sentence_tokenizer(self, string: str) -> List[str]:
-        string = _SpaceNormalizer.sub(" ", string.strip())
-        string = self._sentence_boundaries.sub(self._sentence_tokenizer_merge_matches, string)
-
-        for normalizer in self.normalizers:
-            string = normalizer.after_sentence_tokenizer(string)
-
-        return string.split("<SPLIT>")
+        return super(OccMemorizingTokenizer, self)._real_sentence_tokenizer(_SpaceNormalizer.sub(" ", string.strip()))
 
     def _real_word_tokenizer(self, text: str, lower: bool = False) -> List[str]:
         """
@@ -118,15 +102,6 @@ class OccMemorizingTokenizer(MemorizingTokenizer):
         for excluder in self.normalizers:
             data = excluder.before_sentence_tokenizer(data)
         return data
-
-    def sentence_tokenizer(self, text: str, lower: bool = False) -> Generator[List[str], None, None]:
-        sentences = list()
-        data = self.normalizer(text)
-        for sent in self._real_sentence_tokenizer(data):
-            sent = sent.strip()
-            if sent:
-                sentences.append(self.word_tokenizer(sent))
-        yield from sentences
 
     def replacer(self, inp: str):
         for excluder in self.normalizers:

@@ -1,3 +1,6 @@
+from functools import partial
+
+from pie_extended.pipeline.build import chained, iterator_for
 from ...utils import get_path, ObjectCreator
 
 from ...pipeline.disambiguators.lexicons import (
@@ -5,9 +8,9 @@ from ...pipeline.disambiguators.lexicons import (
 )
 from ...pipeline.disambiguators.autocat import Autocat, DisambiguationAsTask
 from pie_extended.models.lasla.processor import LatinRulesProcessor, LatinGlueProcessor, MoodTenseVoice
+from pie_extended.pipeline.iterators.proto import GenericExcludePatterns
 from pie_extended.pipeline.postprocessor.proto import ProcessorPrototype
 from pie_extended.models.lasla.tokenizer import LatMemorizingTokenizer
-from pie_extended.pipeline.iterators.proto import DataIterator, GenericExcludePatterns
 from pie_extended.pipeline.postprocessor.memory import MemoryzingProcessor
 from pie_extended.pipeline.postprocessor.splitter import SplitterPostProcessor
 
@@ -17,32 +20,15 @@ DISAMBIGUATION_TASKS = ("lemma", "pos", "Dis")
 
 def get_iterator_and_processor(max_tokens=256):
     tokenizer = LatMemorizingTokenizer()
-    processor = LatinRulesProcessor(
-        apply_on_reinsert=True,
-        head_processor=SplitterPostProcessor(
-            prefix="界",
-            split_char="界",
-            head_processor=MemoryzingProcessor(
-                tokenizer_memory=tokenizer,
-                head_processor=LatinGlueProcessor(
-                    head_processor=MoodTenseVoice(
-                        head_processor=ProcessorPrototype()
-                    )
-                )
-            )
-        )
+    processor = chained(
+        partial(LatinRulesProcessor, apply_on_reinsert=True),
+        partial(SplitterPostProcessor, prefix="界", split_char="界"),
+        partial(MemoryzingProcessor, tokenizer_memory=tokenizer),
+        LatinGlueProcessor,
+        MoodTenseVoice,
+        ProcessorPrototype()
     )
-    iterator = DataIterator(
-        tokenizer=tokenizer,
-        exclude_patterns=[
-                             excl.exclude_regexp
-                             for excl in tokenizer.normalizers
-                             if excl.exclude_regexp
-                         ] + [
-                            GenericExcludePatterns.Punctuation_and_Underscore
-                         ],
-        max_tokens=max_tokens
-    )
+    iterator = iterator_for(tokenizer, max_tokens, exclude=[GenericExcludePatterns.Punctuation_and_Underscore])
     return iterator, processor
 
 

@@ -1,8 +1,10 @@
+from functools import partial
+
+from pie_extended.pipeline.build import chained, iterator_for
 import warnings
 
 import regex as re
 
-from pie_extended.pipeline.iterators.proto import DataIterator
 from pie_extended.pipeline.postprocessor.memory import MemoryzingProcessor
 from .processor import OspPunctProcessor
 from ._params import KNOWN_PUNCTUATION
@@ -23,18 +25,5 @@ def get_iterator_and_processor(max_tokens=256):
         stacklevel=2
     )
     tokenizer = OspMemorizingTokenizer()
-    processor = MemoryzingProcessor(
-        tokenizer_memory=tokenizer,
-        head_processor=OspPunctProcessor()
-    )
-
-    iterator = DataIterator(
-        tokenizer=tokenizer,
-        exclude_patterns=[
-            excluder.exclude_regexp
-            for excluder in tokenizer.normalizers
-            if excluder.exclude_regexp
-        ] + [UnknownPunctuation],
-        max_tokens=max_tokens
-    )
-    return iterator, processor
+    processor = chained(partial(MemoryzingProcessor, tokenizer_memory=tokenizer), OspPunctProcessor())
+    return iterator_for(tokenizer, max_tokens, exclude=[UnknownPunctuation]), processor

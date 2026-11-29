@@ -20,6 +20,9 @@ rewrite of PaPie under PyTorch-Lightning, instead of PaPie 0.x. Stay on 1.0.3 fo
 - `grc_soter`: the lemma from [Sôtêr mini](https://huggingface.co/Zual/soter-mini) and the part of speech from the light pipeline
   `grc_perseus_sm` (extra `soter`); `CompositeTagger`: the tasks of a model can come from different engines
 - `pie_extended.backends`: one place to import the backends from (`BACKENDS`); an unknown `Backend` is an error
+- Tokenizers: `RuleTokenizer` is the shared base of `fro`, `lasla`, `freem`, `osp`, `occ_cont` and `grc` (a language gives its excluders
+  and its replacement rule), and `LearnedSegmenter` the shared learned word segmenter (Classical Armenian only gives its letters, its
+  tokenizer and its treebank). The tokens are unchanged (`tests/data/tokenizers.json`)
 - Removed: the model `fr` (Classical French, no converted model; its tokenizer and processor now belong to `freem`), and `grc` is now `biblissima-textes/papie-greek#gold` (lemma aligned to the LSJ and UPOS: the old morphology columns and tagset are gone; `grc_grecy` and `grc_soter` are the other Greek models), the PaPie 0.x tagger
   (`ExtensibleTagger` is now the base of the taggers, without models of its own), `dum` has no `pos`. `pie_extended.spec` has
   the few helpers that were taken from PaPie. The requirement is `PaPie>=1.0.0`
