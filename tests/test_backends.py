@@ -1,3 +1,4 @@
+import dataclasses
 import os
 import subprocess
 import sys
@@ -10,6 +11,7 @@ from pie_extended.backends import (
     BACKENDS, CompositeTagger, ExtensibleTagger, PipelineNotFound, SoterLemmatizer, SpacyTagger
 )
 from pie_extended.cli.utils import get_model, get_pipeline, get_tagger
+from pie_extended.models import BY_NAME
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -50,7 +52,7 @@ class TestTheBackendOfAModel(TestCase):
                 patch.object(CompositeTagger, "add_model"):
             if backend is None:
                 return type(get_tagger(model)).__name__
-            with patch.object(module, "Backend", backend, create=True):
+            with patch.dict(BY_NAME, {model: dataclasses.replace(module, backend=backend)}):
                 return type(get_tagger(model)).__name__
 
     def test_the_tagger_follows_the_backend(self):

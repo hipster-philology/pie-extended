@@ -9,7 +9,7 @@ from unittest import TestCase
 import requests
 
 from pie_extended.cli import utils
-from pie_extended.models.lasla.processor import LatinGlueProcessor
+from pie_extended.processes.latin import LatinGlueProcessor
 from pie_extended.pipeline.postprocessor.memory import MemoryzingProcessor
 from pie_extended.pipeline.postprocessor.proto import ProcessorPrototype
 from pie_extended.pipeline.tokenizers.memorizing import MemorizingTokenizer

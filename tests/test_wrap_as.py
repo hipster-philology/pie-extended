@@ -28,18 +28,18 @@ class TestWrapAs(TestCase):
         wrap_as("someone/model#v", "lasla")
         with fake_hub(["lemma", "pos"]):
             module = generic("someone/model#v")
-        self.assertIs(get_imports(module), get_imports(get_model("lasla")))
+        self.assertIs(get_imports(module).get_iterator_and_processor, get_imports(get_model("lasla")).get_iterator_and_processor)
         self.assertEqual(module.DESC.lang, "lat")
         self.assertEqual(module.Models, "<papie:someone/model#v,lemma,pos>", "The heads are the ones of the model")
 
     def test_without_wrap_the_generic_processes(self):
         with fake_hub(["lemma"]):
-            self.assertIn("_generic", get_imports(generic("someone/model#v")).__name__)
+            self.assertEqual(generic("someone/model#v").process, "simple:generic")
 
     def test_wrap_is_for_one_model_only(self):
         wrap_as("someone/model#v", "lasla")
         with fake_hub(["lemma"]):
-            self.assertIn("_generic", get_imports(generic("someone/model#other")).__name__)
+            self.assertEqual(generic("someone/model#other").process, "simple:generic")
 
     def test_unknown_wrapper(self):
         with self.assertRaises(ValueError):

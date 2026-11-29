@@ -1,12 +1,178 @@
+""" Latin (LASLA): tokenizer, rules and glue of the processor, abbreviations, disambiguation
+"""
+from pie_extended.processes import Process
+from typing import List
 import regex as re
-from typing import Dict, List, Optional, Generator, Tuple
-
+from typing import Tuple
+from unidecode import unidecode
+from pie_extended.pipeline.tokenizers.rules import RuleTokenizer
+from pie_extended.pipeline.tokenizers.utils.excluder import (
+    ReferenceExcluder,
+    ExcluderPrototype,
+    RegexpExcluder,
+    AbbreviationsRemoverExcluder,
+    CharRegistry,
+    DEFAULT_CHAR_REGISTRY
+)
+from pie_extended.pipeline.tokenizers.utils import regexps
+from pie_extended.utils import roman_number
+from typing import Dict, Optional, Generator
 from pie_extended.pipeline.postprocessor.proto import ChainedProcessor, ProcessorPrototype
 from pie_extended.pipeline.postprocessor.glue import GlueProcessor
 from pie_extended.pipeline.postprocessor.rulebased import RuleBasedProcessor
-from pie_extended.utils import roman_number
+from functools import partial
+from pie_extended.pipeline.build import chained, iterator_for
+from pie_extended.utils import get_path, ObjectCreator
+from pie_extended.pipeline.disambiguators.lexicons import (
+    NeedsDisambiguation, StraightAutodisambiguation, CategoryAutodisambiguation, GroupAutodisambiguation
+)
+from pie_extended.pipeline.disambiguators.autocat import Autocat, DisambiguationAsTask
+from pie_extended.pipeline.iterators.proto import GenericExcludePatterns
+from pie_extended.pipeline.postprocessor.memory import MemoryzingProcessor
+from pie_extended.pipeline.postprocessor.splitter import SplitterPostProcessor
 
 
+# ---- from models/lasla/_params.py
+LASLA = ['A', 'Ap', 'App', 'Apr', 'April', 'C', 'Cn', 'D', 'Epigr', 'Febr', 'G', 'III', 'Ian', 'Id', 'Iun', 'Kal',
+         'Kalend', 'L', 'LVIIII', 'LXXII', 'LXXXIIII', 'M', 'Mam', 'Mart', 'N', 'Non', 'Nou', 'Octob', 'P', 'Q',
+         'Quintil', 'R', 'S', 'Ser', 'Seru', 'Sex', 'Sp', 'T', 'Ti', 'Tib', 'VII', 'XIII']
+
+
+PRAENOMINA = [
+    "a",
+    "agr",
+    "ap",
+    "c",
+    "cn",
+    "d",
+    "f",
+    "k",
+    "l",
+    "m'",
+    "m",
+    "mam",
+    "n",
+    "oct",
+    "opet",
+    "p",
+    "post",
+    "pro",
+    "q",
+    "s",
+    "ser",
+    "sert",
+    "sex",
+    "st",
+    "t",
+    "ti",
+    "v",
+    "vol",
+    "vop",
+    "a",
+    "ap",
+    "c",
+    "cn",
+    "d",
+    "f",
+    "k",
+    "l",
+    "m",
+    "m'",
+    "mam",
+    "n",
+    "oct",
+    "opet",
+    "p",
+    "paul",
+    "post",
+    "pro",
+    "q",
+    "ser",
+    "sert",
+    "sex",
+    "sp",
+    "st",
+    "sta",
+    "t",
+    "ti",
+    "v",
+    "vol",
+    "vop",
+]
+
+CALENDAR = [
+    "ian",
+    "febr",
+    "mart",
+    "apr",
+    "mai",
+    "iun",
+    "iul",
+    "aug",
+    "sept",
+    "oct",
+    "nov",
+    "dec",
+] + ["kal", "non", "id", "a.d"]
+
+MISC = ["coll", "cos", "ord", "pl.", "s.c", "suff", "trib"]
+
+CLTK = [
+    string.replace("v", "u").replace("j", "i").capitalize()+"."
+    for string in MISC + CALENDAR + PRAENOMINA
+]
+
+abbrs: List[str] = sorted(list(set(CLTK + LASLA)))
+
+
+# ---- from models/lasla/tokenizer.py
+class LatMemorizingTokenizer(RuleTokenizer):
+    """
+    >>> x = LatMemorizingTokenizer()
+    >>> list(x.sentence_tokenizer("XX Lasciva puella et lasciue C. Agamemnone whateverve."))
+    [['3', 'Lasciua', 'puella', 'et', 'lasciue', 'C', 'Agamemnone', 'whateuerue', '.']]
+    """
+    strict_lower = True
+    re_words = re.compile(r"^\w+$")
+    re_roman_number = re.compile(r"^" + regexps.RomanNumbers + "$")
+
+    def new_char_registry(self) -> CharRegistry:
+        return DEFAULT_CHAR_REGISTRY
+
+    def excluders(self, registry: CharRegistry) -> Tuple[ExcluderPrototype, ...]:
+        return (
+            ReferenceExcluder(char_registry=registry),
+            ReferenceExcluder(regex_string=r"(\[IGN:[^\]]+\])", char_registry=registry),
+            RegexpExcluder(r"(\p{Greek}+)"),
+            RegexpExcluder(r"(\p{No})"),
+            AbbreviationsRemoverExcluder(abbrs=abbrs, char_registry=registry)
+        )
+
+    def roman_to_number(self, inp: str) -> str:
+        out = roman_number(inp)
+        if out > 3:
+            out = 3
+        return str(out)
+
+    def replace(self, inp: str) -> str:
+        if self.re_roman_number.match(inp):
+            return self.roman_to_number(inp)
+        elif inp.isnumeric():
+            if inp.isdigit():  # avoid. ↀ
+                if int(inp) > 3:
+                    return "3"
+                else:
+                    return inp
+            return "3"
+        elif "." == inp:
+            return "."
+
+        if self.re_words.match(inp):  # Might check somehow else but for now... It's weird unidecode normalize into SS
+            inp = unidecode(inp)
+        return inp.replace("V", "U").replace("v", "u").replace("J", "I").replace("j", "i").replace(".", "")
+
+
+# ---- from models/lasla/processor.py
 class LatinRulesProcessor(RuleBasedProcessor):
     """ Lasla data has no punctuation, we tag it automatically.
 
@@ -157,3 +323,40 @@ class MoodTenseVoice(ChainedProcessor):
     def reset(self):
         self.head_processor.reset()
 
+
+# ---- from models/lasla/imports.py
+# Tasks that must be tagged for the disambiguation to run (see `get_tagger(tasks=...)`)
+DISAMBIGUATION_TASKS = ("lemma", "pos", "Dis")
+
+
+def lasla_pipeline(max_tokens=256):
+    tokenizer = LatMemorizingTokenizer()
+    processor = chained(
+        partial(LatinRulesProcessor, apply_on_reinsert=True),
+        partial(SplitterPostProcessor, prefix="界", split_char="界"),
+        partial(MemoryzingProcessor, tokenizer_memory=tokenizer),
+        LatinGlueProcessor,
+        MoodTenseVoice,
+        ProcessorPrototype()
+    )
+    iterator = iterator_for(tokenizer, max_tokens, exclude=[GenericExcludePatterns.Punctuation_and_Underscore])
+    return iterator, processor
+
+
+def _get_disambiguator():
+    pos = CategoryAutodisambiguation.from_file(
+        get_path("lasla", "latin-pos.json"), category_key="pos", lemma_key="lemma")
+    straight = StraightAutodisambiguation.from_file(
+        get_path("lasla", "latin-straight.json"), lemma_key="lemma")
+    impossible = NeedsDisambiguation.from_file(
+        get_path("lasla", "latin-needs.json"), lemma_key="lemma")
+    tasks = DisambiguationAsTask(task_name="Dis", separator="", undisambiguated_marker="?",
+                                 lemma_key="lemma", empty_value="_", impossible_disambiguator=impossible)
+    return Autocat(GroupAutodisambiguation(lemma_key="lemma", categorizers=(straight, pos, tasks)),
+                   required=DISAMBIGUATION_TASKS)
+
+
+Disambiguator: ObjectCreator = ObjectCreator(_get_disambiguator)
+
+
+PROCESSES = {"lasla": Process(lasla_pipeline, Disambiguator, DISAMBIGUATION_TASKS)}

@@ -9,8 +9,8 @@ from pie_extended.spec import model_spec
 
 from pie_extended.cli.utils import get_imports, get_model, resolve_tasks
 from pie_extended.models import modules
-from pie_extended.models.hy_hye.tokenizer import ArmenianTokenizer, MARKS
-from pie_extended.models.hy_xcl import segmenter as clitics
+from pie_extended.processes.armenian import ArmenianTokenizer, MARKS
+from pie_extended.processes import armenian as clitics
 from pie_extended.pipeline.postprocessor.spacing import SpaceAfterProcessor
 from pie_extended.testing_utils import FakeAutoTag
 

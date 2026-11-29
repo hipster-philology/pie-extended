@@ -1,7 +1,6 @@
 import os
 import sys
 from typing import Tuple, Iterable, List, Union, Optional
-from importlib import import_module
 
 import requests
 
@@ -27,11 +26,12 @@ def get_model(model: str):
     package, generic = resolve(model)
     if generic is not None:
         return generic
-    return import_module("{}.{}".format(models.__name__, package))
+    return models.BY_NAME[package]
 
 
 def get_imports(module):
-    return getattr(module, "IMPORTS", None) or import_module("{}.{}".format(module.__name__, "imports"))
+    """ The processes of a model: `get_iterator_and_processor`, `Disambiguator`, `DISAMBIGUATION_TASKS`, `addons` """
+    return module.IMPORTS
 
 
 # Seconds to wait for the server (connection, then between two chunks of data)
@@ -90,7 +90,7 @@ def download(module: str) -> Iterable[Union[str, int]]:
     :param module: Module for which to download models and static files in general
     """
     lemmatizer = get_model(module)
-    package = lemmatizer.__name__.rsplit(".", 1)[-1]  # `module` may be a model of Hugging Face that a package wraps
+    package = getattr(lemmatizer, "name", module)  # `module` may be a model of Hugging Face that a model of the table wraps
     if lemmatizer.DOWNLOADS:
         os.makedirs(os.path.join(PATH, package), exist_ok=True)
     papie_models = [path for path, _ in model_spec(getattr(lemmatizer, "Models", "")) if path.startswith(PAPIE)]
@@ -305,5 +305,8 @@ def tag_file(
 def get_addons(model: str):
     """ Runs the `addons` function from a module """
     module = get_model(model)
-    addons = getattr(get_imports(module), "addons", lambda: print("No add-ons needed for " + model))
+    addons = getattr(get_imports(module), "addons", None)
+    if addons is None:
+        print("No add-ons needed for " + model)
+        return True
     return addons()

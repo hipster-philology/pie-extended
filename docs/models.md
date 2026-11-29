@@ -82,7 +82,7 @@ Khurshudyan (2024), trained on the [Universal Dependencies](https://universaldep
 Pie model per task, 25, 30 and 15 of them: `--tasks lemma,pos` loads only two.
 
 They expect **tokenized input like the treebanks**, so they share a tokenizer
-({class}`~pie_extended.models.hy_hye.tokenizer.ArmenianTokenizer`) that does the same:
+({class}`~pie_extended.processes.armenian.ArmenianTokenizer`) that does the same:
 
 - punctuation (`։ ՝ « » ( ) , ...`) and hyphens are tokens of their own;
 - the marks written on a vowel (`Մի՞թե`, `թե՛`) become a token after their word (`Միթե`, `՞`). `SpaceAfter` is `No`

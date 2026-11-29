@@ -1,9 +1,11 @@
-from pie_extended.models.lasla.imports import get_iterator_and_processor
-from pie_extended.models import lasla
+from pie_extended.cli.utils import get_model
+from pie_extended.processes.latin import lasla_pipeline as get_iterator_and_processor
 from pie_extended.testing_utils import FakeTagger, create_auto_tagger
 from typing import List, Tuple
 
 from unittest import TestCase
+
+lasla = get_model("lasla")
 
 
 def write_crazy_file() -> str:

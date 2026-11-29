@@ -1,8 +1,17 @@
+""" Armenian (Eastern, Western, Classical): the tokenizer, the segmenter of the clitics of Classical Armenian
+"""
+from pie_extended.processes import Process
 import regex as re
 from typing import Generator, List, Tuple
-
 from pie_extended.pipeline.tokenizers.simple_tokenizer import SimpleTokenizer
+from pie_extended.pipeline.iterators.proto import DataIterator
+from pie_extended.pipeline.postprocessor.proto import ProcessorPrototype
+from typing import Dict, Iterable, Optional, Sequence, Set
+from pie_extended.pipeline.tokenizers.learned import LearnedSegmenter, features, learn, read_conllu  # noqa: F401
+from pie_extended.utils import get_path
 
+
+# ---- from models/hy_hye/tokenizer.py
 # Armenian marks written on a vowel *inside* the word they belong to: emphasis (՛), exclamation (՜), question (՞).
 # The Universal Dependencies treebanks the models are trained on make them a token of their own, placed after the
 # word (multiword token `Մի՞թե` -> words `Միթե`, `՞`): the tokenizer does the same.
@@ -119,3 +128,96 @@ class ArmenianTokenizer(SimpleTokenizer):
         if lower:
             tokens = [token.lower() for token in tokens]
         return tokens
+
+
+# ---- from models/hy_hye/imports.py
+def armenian_pipeline(max_tokens=256, segmenter=None):
+    """ Shared by the three Armenian models (hy_hye, hy_hyw, hy_xcl): same tokenization, no pre/post-processing.
+
+    Punctuation is tagged by the models (it is part of their training data) so nothing is excluded.
+
+    :param segmenter: Cuts words in several words (the clitics of Classical Armenian), see hy_xcl
+    """
+    iterator = DataIterator(
+        tokenizer=ArmenianTokenizer(segmenter=segmenter),
+        max_tokens=max_tokens
+    )
+    return iterator, ProcessorPrototype()
+
+
+# ---- from models/hy_xcl/segmenter.py
+FILENAME = "clitics.json"
+# Treebank the Pie model was trained on. CC BY-NC-SA 4.0: it is downloaded for the user, never redistributed.
+TREEBANK = {
+    split: "https://raw.githubusercontent.com/UniversalDependencies/UD_Classical_Armenian-CAVaL/master/"
+           "xcl_caval-ud-{}.conllu".format(split)
+    for split in ("train", "dev", "test")
+}
+
+
+def default_path() -> str:
+    return get_path("hy_xcl", FILENAME)
+
+
+class CliticSegmenter(LearnedSegmenter):
+    """ Gives where the clitics of a word have to be cut
+
+    >>> examples = [("զմեղս", {1}), ("զճանապարհ", {1}), ("յանապատին", {1, 8}), ("մեղս", set()), ("ճանապարհ", set())] * 4
+    >>> segmenter = train(examples, epochs=6)
+    >>> segmenter.cuts("զմեղս"), segmenter.cuts("մեղս")
+    ([1], [])
+    >>> segmenter.split("յանապատին")
+    ['յ', 'անապատի', 'ն']
+    """
+    # Only words made of Armenian letters can be cut
+    WORD = re.compile(r"^[Ա-Ֆՠ-ֈ]+$")
+
+
+def make_tokenizer(segmenter=None):
+    """ The tokenizer of the Armenian models (what the tokens to cut are) """
+    return ArmenianTokenizer(segmenter=segmenter)
+
+
+def load_default(warn: bool = True) -> Optional[CliticSegmenter]:
+    """ The segmenter trained by `install-addons`, or None (with a warning) if it was not """
+    return CliticSegmenter.load_or_warn(
+        default_path(),
+        "The clitics of Classical Armenian are not split (the model was trained on words where they are): "
+        "run `pie-extended install-addons hy_xcl` to learn how from the Universal Dependencies treebank",
+        warn=warn
+    )
+
+
+def train(examples: Sequence[Tuple[str, Set[int]]], epochs: int = 8, seed: int = 0) -> CliticSegmenter:
+    return CliticSegmenter.train(examples, epochs=epochs, seed=seed)
+
+
+def training_examples(sentences: Iterable[Tuple[str, List[str]]]) -> List[Tuple[str, Set[int]]]:
+    """ Where the treebank cuts the words, for the tokens of our tokenizer (without any segmentation) """
+    return CliticSegmenter.training_examples(sentences, make_tokenizer())
+
+
+def evaluate(segmenter: CliticSegmenter, sentences: Sequence[Tuple[str, List[str]]]) -> Dict[str, float]:
+    return segmenter.evaluate(sentences, make_tokenizer)
+
+
+# ---- from models/hy_xcl/imports.py
+def xcl_pipeline(max_tokens=256):
+    """ Same tokenization as the other Armenian models, plus the segmentation of the clitics (as in the treebank)
+    if it was learned (`pie-extended install-addons hy_xcl`) """
+    return armenian_pipeline(max_tokens=max_tokens, segmenter=load_default())
+
+
+def xcl_addons(model=None) -> bool:
+    """ Learns where the Universal Dependencies treebank of Classical Armenian cuts the clitics (`զմեղս` -> `զ`, `մեղս`)
+
+    The model expects pre-tokenized words like the ones of this treebank. The treebank is downloaded and the
+    segmenter is trained (a few seconds); only what it learned is kept, in the downloads of the model.
+    """
+    from pie_extended.cli.utils import _download
+
+    learn(CliticSegmenter, TREEBANK, make_tokenizer, default_path(), _download)
+    return True
+
+
+PROCESSES = {"hye": Process(armenian_pipeline), "xcl": Process(xcl_pipeline, addons=xcl_addons)}

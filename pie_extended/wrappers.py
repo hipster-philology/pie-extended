@@ -3,8 +3,8 @@
 A model of Pie Extended **is** a model of PaPie 1.0, named by its repository and its variant
 (`biblissima-textes/papie-latin#morph`). What Pie Extended adds around it is a *wrapper*: the known processes that go
 with the model (tokenizer, processor of the tagset, exclusions, disambiguator), and the short name (`lasla`) that
-it has had. The processes are code and stay in their package (`pie_extended/models/<name>`); the wrapper is the
-mapping from the Hugging Face model to them.
+it has had. The processes are code, in `pie_extended/processes`; the wrapper is the mapping from the Hugging Face model
+to them (the table of `pie_extended.models`).
 
 >>> wrapper_of("biblissima-textes/papie-latin#morph")
 'lasla'
@@ -15,8 +15,6 @@ True
 >>> hub_key("papie:biblissima-textes/papie-latin#morph@abc123")
 'biblissima-textes/papie-latin#morph'
 """
-import importlib.util
-import types
 from typing import Dict, List, Optional, Tuple
 
 from .papie import PAPIE, papie_models, parse
@@ -31,13 +29,12 @@ def hub_key(name: str) -> str:
 
 def wrappers() -> Dict[str, str]:
     """ `{repository#variant: name of the package that wraps it}`, for the packages that run one model of PaPie 1.0 """
-    from importlib import import_module
     from . import models
     table = {}
-    for name in models.modules:
-        spec = model_spec(getattr(import_module("{}.{}".format(models.__name__, name)), "Models", ""))
+    for model in models.MODELS:
+        spec = model_spec(model.models)
         if len(spec) == 1 and spec[0][0].startswith(PAPIE):
-            table[hub_key(spec[0][0])] = name
+            table[hub_key(spec[0][0])] = model.name
     return table
 
 
@@ -73,43 +70,35 @@ def wrap_as(name: str, package: str) -> None:
     :raises ValueError: If the package does not exist
     """
     from . import models
-    if package not in models.modules and not importlib.util.find_spec("{}.{}".format(models.__name__, package)):
+    if package not in models.BY_NAME:
         raise ValueError("Unknown wrapper {!r}. Available: {}".format(package, ", ".join(models.modules)))
     WRAP_AS[hub_key(name)] = package
 
 
-def generic(name: str) -> types.SimpleNamespace:
+def generic(name: str):
     """ A model of Hugging Face that has no wrapper: simple tokenizer, no post-processing, the tasks of the model,
     whatever they are. It is a package that is not in the list of the models """
     from . import models
-    from .models import _generic
-    from .utils import Metadata
     repo, variant, revision = parse(name)
     tasks = hub_tasks(repo, variant, revision)
     key = repo + ("#" + variant if variant else "")
-    module = types.SimpleNamespace(
-        __name__="{}._generic".format(models.__name__),
-        DESC=Metadata(key, "", [], "A model of Hugging Face, with no wrapper (generic tokenizer and columns)",
-                      "https://huggingface.co/" + repo),
-        DOWNLOADS=[], Models=papie_models(repo, variant, tasks, revision), IMPORTS=_generic,
-    )
-    package = WRAP_AS.get(key)
-    if package:  # the processes of a package, the heads of this model
-        module.IMPORTS = importlib.import_module("{}.{}.imports".format(models.__name__, package))
-        module.DESC = module.DESC._replace(
-            lang=importlib.import_module("{}.{}".format(models.__name__, package)).DESC.lang)
-    return module
+    wrapper = models.BY_NAME[WRAP_AS[key]] if key in WRAP_AS else None
+    # The processes of the model it is wrapped as, or the generic ones; the heads are the ones of this model
+    process = wrapper.process if wrapper else "simple:generic"
+    return models.Model(
+        name=key, lang=wrapper.lang if wrapper else "", title=key, authors=[], link="https://huggingface.co/" + repo,
+        description="A model of Hugging Face, with no wrapper (generic tokenizer and columns)" if not wrapper else wrapper.description,
+        models=papie_models(repo, variant, tasks, revision), process=process,
+        files=list(wrapper.files) if wrapper else [])
 
 
-def resolve(name: str) -> Tuple[Optional[str], Optional[types.SimpleNamespace]]:
+def resolve(name: str) -> Tuple[Optional[str], object]:
     """ (package, None) for a name of a package or a model of Hugging Face that is wrapped by one, (None, generic) otherwise """
     from . import models
-    if name in models.modules:
+    if name in models.BY_NAME:
         return name, None
     if is_hub_name(name):
         package = wrapper_of(name)
         return (package, None) if package else (None, generic(name))
-    if "/" not in name and importlib.util.find_spec("{}.{}".format(models.__name__, name)):
-        return name, None  # A package that is not in the list (no model of Hugging Face to run): its processes can be used
     raise ValueError("Unknown model {!r}. Available: {}, or a model of Hugging Face (`organisation/repository#variant`)".format(
         name, ", ".join(models.modules)))

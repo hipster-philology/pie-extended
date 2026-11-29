@@ -1,3 +1,6 @@
+""" Contemporary Occitan: tokenizer
+"""
+from pie_extended.processes import Process
 import regex as re
 from pie_extended.pipeline.tokenizers.rules import RuleTokenizer
 from typing import List, Tuple
@@ -8,7 +11,13 @@ from pie_extended.pipeline.tokenizers.utils.excluder import (
     DEFAULT_CHAR_REGISTRY,
     chars
 )
+from functools import partial
+from pie_extended.pipeline.build import chained, iterator_for
+from pie_extended.pipeline.postprocessor.memory import MemoryzingProcessor
+from pie_extended.pipeline.postprocessor.proto import ProcessorPrototype
 
+
+# ---- from models/occ_cont/tokenizer.py
 _SpaceNormalizer = re.compile(r"(\s+)")
 _APO = chars.APOSTROPHE
 
@@ -110,3 +119,13 @@ class OccMemorizingTokenizer(RuleTokenizer):
                     return inp
 
         return unicodedata.normalize("NFKC", inp)
+
+
+# ---- from models/occ_cont/imports.py
+def occ_pipeline(max_tokens=256):
+    tokenizer = OccMemorizingTokenizer()
+    processor = chained(partial(MemoryzingProcessor, tokenizer_memory=tokenizer), ProcessorPrototype())
+    return iterator_for(tokenizer, max_tokens), processor
+
+
+PROCESSES = {"occ": Process(occ_pipeline)}

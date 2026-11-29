@@ -13,10 +13,10 @@ from unittest.mock import patch
 from click.testing import CliRunner
 
 from pie_extended.cli.main import pie_ext
-from pie_extended.models.grc_grecy import imports as grecy_imports
+from pie_extended.processes import greek as grecy_imports
 
 from pie_extended.cli.utils import get_model, get_pipeline, get_tagger
-from pie_extended.models.grc_grecy.tokenizer import GreCyMemorizingTokenizer, MODIFIER_APOSTROPHE
+from pie_extended.processes.greek import GreCyMemorizingTokenizer, MODIFIER_APOSTROPHE
 from pie_extended.spacy_tagger import PipelineNotFound, SpacyTagger
 
 HAS_SPACY = importlib.util.find_spec("spacy") is not None
@@ -29,7 +29,7 @@ def has_pipeline(name: str) -> bool:
     return spacy.util.is_package(name)
 
 
-MODEL = get_model("grc_grecy").SpacyModel
+MODEL = get_model("grc_grecy").spacy_model
 NEEDS_MODEL = skipUnless(has_pipeline(MODEL), "spaCy and the {} pipeline are needed (grecy)".format(MODEL))
 TEXT = "ἐν ἀρχῇ ἦν ὁ λόγος, καὶ ὁ λόγος ἦν πρὸς τὸν θεόν. πάντα δι' αὐτοῦ ἐγένετο."
 
@@ -40,7 +40,7 @@ class TestGreCyDefinition(TestCase):
         module = get_model("grc_grecy")
         self.assertEqual(module.Backend, "spacy")
         self.assertEqual(module.DOWNLOADS, [])
-        self.assertTrue(module.Models.startswith("<" + module.SpacyModel))
+        self.assertTrue(module.Models.startswith("<" + module.spacy_model))
 
     def test_apostrophe_stays_in_its_word_and_is_normalized_only_for_the_model(self):
         tokenizer = GreCyMemorizingTokenizer()
@@ -120,7 +120,7 @@ class TestRunAnotherPipeline(TestCase):
 
     def test_default_pipeline_of_the_model(self):
         module = get_model("grc_grecy")
-        self.assertEqual(self.loaded(), (module.SpacyModel, "lemma", "morph", "pos", "tag"))
+        self.assertEqual(self.loaded(), (module.spacy_model, "lemma", "morph", "pos", "tag"))
 
     def test_the_name_of_a_pipeline_is_enough(self):
         self.assertEqual(self.loaded(model_path="grc_proiel_sm"), ("grc_proiel_sm", "lemma", "morph", "pos", "tag"))
@@ -138,32 +138,33 @@ class TestRunAnotherPipeline(TestCase):
 
 class TestChangingThePipeline(TestCase):
     """ The name of the pipeline is written once, in `SpacyModel`: everything else follows it """
-    def install(self, *args, **kwargs):
+    def install(self, *args, model=None, **kwargs):
         with patch.object(grecy_imports.subprocess, "call", return_value=0) as call:
             with contextlib.redirect_stdout(io.StringIO()):
-                self.assertTrue(grecy_imports.addons(*args, **kwargs))
+                self.assertTrue(grecy_imports.grecy_addons(model or get_model("grc_grecy"), *args, **kwargs))
         return call.call_args[0][0]
 
     def test_models_follow_spacy_model(self):
         module = get_model("grc_grecy")
-        self.assertEqual(module.Models, "<{},lemma,morph,pos,tag>".format(module.SpacyModel))
+        self.assertEqual(module.Models, "<{},lemma,morph,pos,tag>".format(module.spacy_model))
 
     def test_install_addons_installs_the_pipeline_of_the_model(self):
         command = self.install()
-        self.assertEqual(command[-1].rsplit("/", 1)[1].split("-")[0], get_model("grc_grecy").SpacyModel)
+        self.assertEqual(command[-1].rsplit("/", 1)[1].split("-")[0], get_model("grc_grecy").spacy_model)
         self.assertIn("github.com/jmyerston/greCy/releases", command[-1])
 
     def test_changing_spacy_model_changes_what_is_installed(self):
-        with patch.object(grecy_imports, "SpacyModel", "grc_proiel_lg"):
-            self.assertIn("/grc_proiel_lg-", self.install()[-1])
-            self.assertIn("/grc_perseus_sm-", self.install("grc_perseus_sm")[-1], "A name can still be given")
+        import dataclasses
+        model = dataclasses.replace(get_model("grc_grecy"), models="<grc_proiel_lg,lemma,morph,pos,tag>")
+        self.assertIn("/grc_proiel_lg-", self.install(model=model)[-1])
+        self.assertIn("/grc_perseus_sm-", self.install("grc_perseus_sm", model=model)[-1], "A name can still be given")
 
     def test_extra_of_the_package_has_what_the_transformer_needs(self):
         import tomllib
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with open(os.path.join(root, "pyproject.toml"), "rb") as f:
             extra = tomllib.load(f)["project"]["optional-dependencies"]["grecy"]
-        if get_model("grc_grecy").SpacyModel.endswith("_trf"):
+        if get_model("grc_grecy").spacy_model.endswith("_trf"):
             self.assertIn("spacy-transformers", extra, "A transformer pipeline cannot run without it")
 
 

@@ -1,4 +1,4 @@
-from pie_extended.models.freem.imports import get_iterator_and_processor
+from pie_extended.processes.french import freem_pipeline as get_iterator_and_processor
 from pie_extended.testing_utils import FakeTagger
 from typing import List
 

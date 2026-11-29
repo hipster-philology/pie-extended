@@ -206,13 +206,13 @@ class TestGraecoSoterModel(TestCase):
         self.assertEqual(add_model.call_args[0][0], "grc_proiel_sm")
 
     def test_addons_install_the_pipeline_and_fetch_the_model(self):
-        from pie_extended.models.grc_soter import imports
-        with patch.object(imports.grecy, "addons", return_value=True) as pipeline, \
+        from pie_extended.processes import greek
+        with patch.object(greek, "grecy_addons", return_value=True) as pipeline, \
                 stub_modules(huggingface_hub=type("Hub", (), {"snapshot_download": staticmethod(
                     lambda repo, **kwargs: calls.append(repo))})):
             calls = []
-            self.assertTrue(imports.addons())
-        pipeline.assert_called_once_with("grc_perseus_sm")
+            self.assertTrue(greek.soter_addons(get_model("grc_soter")))
+        pipeline.assert_called_once_with(get_model("grc_soter"), None)
         self.assertEqual(calls, ["Zual/soter-mini"])
 
     def test_extra_has_what_it_needs(self):

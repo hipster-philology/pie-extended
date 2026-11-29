@@ -1,10 +1,12 @@
 from typing import List
 from unittest import TestCase
 
+from pie_extended.cli.utils import get_model
 from pie_extended.models import modules
-from pie_extended.models import osp
-from pie_extended.models.osp.imports import get_iterator_and_processor
+from pie_extended.processes.castilian import osp_pipeline as get_iterator_and_processor
 from pie_extended.testing_utils import FakeTagger
+
+osp = get_model("osp")
 
 
 def make_fake_data(sentences: List[str], nb_tasks: int = 2):

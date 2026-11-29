@@ -156,7 +156,7 @@ class TestNoExternalLibrary(TestCase):
         """ `autocat`, the library the lexicons came from, is not a dependency anymore: forbid it """
         code = (
             "import sys; sys.modules['autocat'] = None; sys.modules['autocat.autocat'] = None\n"
-            "import pie_extended.models.lasla.imports as imports\n"
+            "import pie_extended.processes.latin as imports\n"
             "from pie_extended.pipeline.disambiguators.autocat import Autocat, DisambiguationAsTask\n"
             "print('ok')\n"
         )

@@ -6,10 +6,10 @@ import warnings
 from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
-from pie_extended.models.hy_hye.imports import get_iterator_and_processor
-from pie_extended.models.hy_hye.tokenizer import ArmenianTokenizer
-from pie_extended.models.hy_xcl import imports as xcl_imports
-from pie_extended.models.hy_xcl import segmenter as clitics
+from pie_extended.processes.armenian import armenian_pipeline as get_iterator_and_processor
+from pie_extended.processes.armenian import ArmenianTokenizer
+from pie_extended.processes import armenian as xcl_imports
+from pie_extended.processes import armenian as clitics
 from pie_extended.pipeline.postprocessor.spacing import SpaceAfterProcessor
 from pie_extended.testing_utils import FakeAutoTag
 from pie_extended.cli.utils import get_model
@@ -150,7 +150,7 @@ class TestInstallation(TestCase):
     def test_without_the_segmenter_clitics_are_not_split_and_the_user_is_told(self):
         with patch.object(clitics, "default_path", lambda: self.path):
             with self.assertWarns(UserWarning) as raised:
-                iterator, _ = xcl_imports.get_iterator_and_processor()
+                iterator, _ = xcl_imports.xcl_pipeline()
         self.assertIsNone(iterator.tokenizer.segmenter)
         self.assertIn("install-addons hy_xcl", str(raised.warning))
 
@@ -163,10 +163,10 @@ class TestInstallation(TestCase):
         output = io.StringIO()
         with patch.object(clitics, "default_path", lambda: self.path), \
                 patch("pie_extended.cli.utils._download", fake_download), contextlib.redirect_stdout(output):
-            self.assertTrue(xcl_imports.addons())
+            self.assertTrue(xcl_imports.xcl_addons())
             with warnings.catch_warnings():
                 warnings.simplefilter("error")  # Nothing to warn about anymore
-                iterator, _ = xcl_imports.get_iterator_and_processor()
+                iterator, _ = xcl_imports.xcl_pipeline()
         self.assertTrue(os.path.exists(self.path))
         self.assertIn("cut points F1", output.getvalue())
         self.assertEqual(

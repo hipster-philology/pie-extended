@@ -24,7 +24,7 @@ The **composite** tagger takes each task from the engine that is best at it (PaP
 - **Words, not text.** The words come from the data iterator, and are given to spaCy as already tokenized documents:
   the tokenizer of spaCy is never used. The tokenizer of the model has to give what the pipeline was *trained* on (for
   GreCy, the apostrophe of an elision is written U+02BC for the model, and your spelling is kept in `token`: see
-  `pie_extended.models.grc_grecy.tokenizer`).
+  `pie_extended.processes.greek`).
 - **Tasks are attributes of the tokens.** `lemma`, `pos`, `tag` and `morph` are the attributes `lemma_`, `pos_`, `tag_`
   and `morph` of a spaCy token (`morph` is `_` when it is empty). They are listed in `SpacyTagger.EXTRACTORS`.
 - **Only what is useless is skipped.** The components that never give a task (the parser, the named entities...,
@@ -63,26 +63,24 @@ are the point.)
 (change-the-pipeline)=
 ## Change the pipeline of `grc_grecy`
 
-The name of the pipeline is written **once**, in the package of the model:
+The name of the pipeline is written **once**, in the table of the models (`pie_extended/models.py`):
 
 ```python
-# pie_extended/models/grc_grecy/__init__.py
-SpacyModel = "grc_perseus_trf"
-Models = "<{},lemma,morph,pos,tag>".format(SpacyModel)
+Model(name="grc_grecy", ..., models="<grc_perseus_trf,lemma,morph,pos,tag>", process="greek:grecy", backend="spacy")
 ```
 
 It is the pipeline that `pie-extended tag grc_grecy` runs, *and* the one that `pie-extended install-addons grc_grecy`
-installs: `addons()` in `imports.py` reads `SpacyModel` too. To run another pipeline:
+installs: `grecy_addons` (in `pie_extended/processes/greek.py`) reads it too (`Model.spacy_model`). To run another pipeline:
 
-1. **Change `SpacyModel`** to the name of a GreCy pipeline: `grc_perseus_{sm,lg,trf}` or `grc_proiel_{sm,lg,trf}`
+1. **Change the name** in `models` to a GreCy pipeline: `grc_perseus_{sm,lg,trf}` or `grc_proiel_{sm,lg,trf}`
    (the Perseus one with a transformer, `grc_perseus_trf`, is the default).
 2. **Install it**: `pie-extended install-addons grc_grecy`. It takes the wheel of the pipeline in the releases of GreCy,
-   of the version `GRECY_VERSION` in `imports.py` (change it when GreCy publishes a new one).
+   of the version `GRECY_VERSION` in `processes/greek.py` (change it when GreCy publishes a new one).
 3. **Check what it needs.** The transformer pipelines need `spacy-transformers`, which is in the extra `grecy` of
    `pyproject.toml`. If you choose a pipeline without a transformer, you can remove it from there.
 4. **Check the tasks** of `Models`: they must be given by the pipeline. The `sm` and `trf` pipelines of both treebanks
    give the four of the default (the tests check it); the `lg` ones were not tried.
-5. **Run the tests**: `pytest tests/test_spacy_tagger.py`. They use the pipeline of `SpacyModel` and compare the
+5. **Run the tests**: `pytest tests/test_spacy_tagger.py`. They use the pipeline of the model and compare the
    result with plain spaCy for every GreCy pipeline that is installed (they are skipped without spaCy or without the
    pipeline).
 6. **Tell your users what changes.** The treebanks follow different conventions: the values of `tag` and `morph` are
@@ -144,46 +142,45 @@ twice. A tagger loads one, but a script that compares pipelines has to use one p
 
 ## Add another spaCy pipeline as a model
 
-A spaCy model is a package like the others (see [Add a model](api-usage.md#add-a-model)), with three differences: `Backend`, the
-name of the pipeline in `Models`, and an `addons()` that installs the pipeline. Here, with `foo_spacy`:
+A spaCy model is a line of the table like the others (see [Add a model](api-usage.md#add-a-model)), with three differences:
+`backend="spacy"`, the name of the pipeline in `models`, and an `addons` in its process that installs the pipeline. Here,
+with `foo_spacy`:
 
 ```python
-# pie_extended/models/foo_spacy/__init__.py
-from ...utils import Metadata
-
-DESC = Metadata("Foo (spaCy)", "foo", ["Author 1", "Author 2"], "A readable description", "https://example.org/foo")
-
-DOWNLOADS = []          # a spaCy pipeline is a Python package: nothing to download
-
-Backend = "spacy"       # get_tagger builds a SpacyTagger
-
-SpacyModel = "foo_core_news_sm"                          # the name of the pipeline: written once
-Models = "<{},lemma,pos,morph>".format(SpacyModel)       # the pipeline, then the tasks it gives
+# pie_extended/models.py
+Model(
+    name="foo_spacy", lang="foo", title="Foo (spaCy)", authors=["Author 1", "Author 2"],
+    description="A readable description", link="https://example.org/foo",
+    models="<foo_core_news_sm,lemma,pos,morph>",    # the pipeline, then the tasks it gives
+    process="foo:spacy", backend="spacy",           # get_tagger builds a SpacyTagger
+),
 ```
 
 ```python
-# pie_extended/models/foo_spacy/imports.py
+# pie_extended/processes/foo.py
 import subprocess
 import sys
 
 from pie_extended.pipeline.iterators.proto import DataIterator
 from pie_extended.pipeline.postprocessor.proto import ProcessorPrototype
 from pie_extended.pipeline.tokenizers.simple_tokenizer import SimpleTokenizer
+from pie_extended.processes import Process
 
-from . import SpacyModel
 
-
-def get_iterator_and_processor(max_tokens=256):
+def pipeline(max_tokens=256):
     # spaCy receives words: tokenize like the data the pipeline was trained on
     return DataIterator(tokenizer=SimpleTokenizer(), max_tokens=max_tokens), ProcessorPrototype()
 
 
-def addons(name: str = None) -> bool:
+def addons(model) -> bool:
     """ What `pie-extended install-addons foo_spacy` runs: install the pipeline """
-    return subprocess.call([sys.executable, "-m", "pip", "install", name or SpacyModel]) == 0
+    return subprocess.call([sys.executable, "-m", "pip", "install", model.spacy_model]) == 0
+
+
+PROCESSES = {"spacy": Process(pipeline, addons=addons)}
 ```
 
-Then add `"foo_spacy"` to `modules` in `pie_extended/models/__init__.py`, and `spacy` (and what the pipeline needs) to
+A spaCy model is not downloaded: `files` stays empty. Add `spacy` (and what the pipeline needs) to
 an extra of `pyproject.toml`: spaCy is an optional dependency, imported only when the pipeline is loaded. The model is
 used as any other, and gives what *its* pipeline predicts:
 
@@ -297,11 +294,10 @@ They are written as the other models (`<name,tasks>`), in `Models` or in `--mode
 | `soter:Zual/soter-mini#proiel` | the same, with the lemmas of the convention of PROIEL (`#ptnk`: PTNK) | `lemma` |
 | `grc_perseus_sm`, any other name | a spaCy pipeline ({class}`~pie_extended.spacy_tagger.SpacyTagger`) | `lemma`, `pos`, `tag`, `morph` |
 
-So `grc_soter` is only this, in `pie_extended/models/grc_soter/__init__.py`:
+So `grc_soter` is only this line of the table:
 
 ```python
-Backend = "composite"
-Models = "<soter:Zual/soter-mini,lemma><grc_perseus_sm,pos>"
+Model(name="grc_soter", ..., models="<soter:Zual/soter-mini,lemma><grc_perseus_sm,pos>", process="greek:soter", backend="composite")
 ```
 
 and any other combination is a `--model_path` away, with no code to change, for `grc_soter` as for `grc_grecy`. For
