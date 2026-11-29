@@ -26,7 +26,7 @@ rewrite of PaPie under PyTorch-Lightning, instead of PaPie 0.x. Stay on 1.0.3 fo
 - Tokenizers: `RuleTokenizer` is the shared base of `fro`, `lasla`, `freem`, `osp`, `occ_cont` and `grc` (a language gives its excluders
   and its replacement rule), and `LearnedSegmenter` the shared learned word segmenter (Classical Armenian only gives its letters, its
   tokenizer and its treebank). The tokens are unchanged (`tests/data/tokenizers.json`)
-- Documentation: a page to implement things (`docs/extending.md`: add a model, write a tokenizer, processors, a learned segmenter or an
+- Documentation: a page to migrate from 1.x (`docs/migration.md`: the API before and after, and what to change), and a page to implement things (`docs/extending.md`: add a model, write a tokenizer, processors, a learned segmenter or an
   engine, test and keep the output, publish a model), whose examples are run by the tests; the pages on the models, the vocabulary and the API
   reference follow the new structure
 - Removed: the model `fr` (Classical French, no converted model; its tokenizer and processor now belong to `freem`), and `grc` is now `biblissima-textes/papie-greek#gold` (lemma aligned to the LSJ and UPOS: the old morphology columns and tagset are gone; `grc_grecy` and `grc_soter` are the other Greek models), the PaPie 0.x tagger

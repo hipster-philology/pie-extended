@@ -61,6 +61,7 @@ If you trained models and want some help sharing them with Pie Extended, open an
 | [Tagger usage](https://hipster-philology.github.io/nlp-pie-taggers/tagger.html) | Tag files from a terminal |
 | [API usage](https://hipster-philology.github.io/nlp-pie-taggers/api-usage.html) | Tag from Python, build a pipeline |
 | [Implement things](https://hipster-philology.github.io/nlp-pie-taggers/extending.html) | Add a model, write a tokenizer or processors, learn a segmenter, add an engine, test them |
+| [Migrate to 2.0](https://hipster-philology.github.io/nlp-pie-taggers/migration.html) | From 1.x: what changes in the Python API, with the code before and after |
 | [Backends](https://hipster-philology.github.io/nlp-pie-taggers/backends.html) | PaPie 1.0, spaCy and composite backends: change the pipeline of a model, add a spaCy model |
 | [API](https://hipster-philology.github.io/nlp-pie-taggers/api/index.html) | Reference of the classes and functions |
 | [Citation](https://hipster-philology.github.io/nlp-pie-taggers/citation.html) | How to cite the software and the models |

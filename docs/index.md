@@ -132,6 +132,7 @@ install
 tagger
 api-usage
 extending
+migration
 backends
 api/index
 models
@@ -142,6 +143,7 @@ citation
 - {doc}`tagger`: tag files from a terminal;
 - {doc}`api-usage`: tag texts from Python, build a pipeline;
 - {doc}`extending`: implement things: a model, a tokenizer, processors, a learned segmenter, an engine, and how to test them;
+- {doc}`migration`: from 1.x to 2.0, for the people who use the Python API (before and after);
 - {doc}`backends`: the backends (PaPie 1.0, spaCy, composite), change the pipeline of a model, add a spaCy model;
 - {doc}`api/index`: reference of the classes and functions;
 - {doc}`models`: the available models, and what is specific to each;
