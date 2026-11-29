@@ -1,5 +1,10 @@
 # Releases
 
+### 1.0.3 (2026/11/29)
+
+- Requires PaPie `>=0.6.1,<1`: PaPie 1.0 is a different library (imported as `papie`, models from Hugging Face), that this
+  line of releases does not run. Support for it comes in the next minor version
+
 ### 1.0.2 (2026/11/27)
 
 - `pie_extended.backends`: one place to import the taggers from (`BACKENDS`, `ExtensibleTagger`, `SpacyTagger`, `CompositeTagger`,

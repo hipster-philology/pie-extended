@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pie_extended"
-version = "1.0.2"
+version = "1.0.3"
 description = "Extension for nlp-pie package"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -22,7 +22,7 @@ classifiers = [
     "Topic :: Text Processing :: Linguistic"
 ]
 dependencies = [
-    "PaPie>=0.6.1",
+    "PaPie>=0.6.1,<1",
     "colorama>=0.4.4",
     "click>=7.0",
     "requests>=2.25",

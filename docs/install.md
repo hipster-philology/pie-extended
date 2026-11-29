@@ -3,7 +3,7 @@
 ## Requirements
 
 - Python **3.12 or later** (tested on 3.12, 3.13 and 3.14);
-- [PaPie](https://github.com/lascivaroma/PaPie) (a fork of Pie) 0.6.1 or later, installed with Pie Extended. It brings
+- [PaPie](https://github.com/lascivaroma/PaPie) (a fork of Pie) 0.6.1 or later but before 1.0 (PaPie 1.0 is a different library: `papie`), installed with Pie Extended. It brings
   [PyTorch](https://pytorch.org/): this is what decides which Python versions can be used.
 
 ## Install the package
