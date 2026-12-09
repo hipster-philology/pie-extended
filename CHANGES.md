@@ -1,5 +1,10 @@
 # Releases
 
+### 2.1.0 (2026/12/09)
+
+- `grc_ikelos`: Ancient Greek with the Ikelos features (`biblissima-textes/pie-thunder-greek#ikelos-gold`); `pie-extended install-addons grc_ikelos`
+  installs Ikelos. The minimum of PaPie is 1.0.1
+
 ### 2.0.1 (2026/11/29)
 
 - The repository is `hipster-philology/pie-extended` (it was `nlp-pie-taggers`): the links of the package, of the README and of the documentation

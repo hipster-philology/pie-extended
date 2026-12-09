@@ -55,9 +55,11 @@ Old French (`fro`), Middle French (`frm`) and Early Modern French (`freem`). The
 morphological tasks (`MODE`, `TEMPS`, `PERS`, `NOMB`, `GENRE`, `CAS`, and `DEGRE`) are merged in `morph`. `fro`, `frm`
 and `freem` share the same post-processing. `dum` has only `lemma` and `pos` and cuts the text on spaces.
 
-### Ancient Greek (`grc`, `grc_grecy`)
+### Ancient Greek (`grc`, `grc_ikelos`, `grc_grecy`)
 
-`grc` is `biblissima-textes/papie-greek#gold`: the lemma aligned to the headwords of the LSJ and the universal POS, nothing else. `grc_grecy` runs the [GreCy](https://github.com/jmyerston/greCy) spaCy pipelines
+`grc` is `biblissima-textes/papie-greek#gold`: the lemma aligned to the headwords of the LSJ and the universal POS, nothing else. `grc_ikelos` is the same model with the readings of [Ikelos](https://github.com/jmyerston/ikelos) (a Python port of Morpheus) as
+features (`biblissima-textes/pie-thunder-greek#ikelos-gold`): same tasks and tokenizer, a little better on the lemma (96.2% against 95.8% on the LSJ test). Ikelos is not on PyPI:
+run `pie-extended install-addons grc_ikelos` first. `grc_grecy` runs the [GreCy](https://github.com/jmyerston/greCy) spaCy pipelines
 instead, by default `grc_perseus_trf` (the Perseus treebank, with a transformer). Its tasks are `lemma`, `pos`, `tag`
 and `morph` (UD features). Elisions (`δι'`) are kept in their word, and the apostrophe is given to the model as U+02BC,
 as GreCy requires: your spelling stays in `token`.

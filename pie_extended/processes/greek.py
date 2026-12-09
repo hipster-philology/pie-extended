@@ -99,5 +99,17 @@ def soter_addons(model=None, name: str = None) -> bool:
     return True
 
 
-PROCESSES = {"grc": Process(grc_pipeline), "grecy": Process(grecy_pipeline, addons=grecy_addons),
+# ---- grc_ikelos: the variants `ikelos` and `ikelos-gold` of the model read the analyses of Ikelos, at the commit of the training
+IKELOS = "ikelos @ git+https://github.com/jmyerston/ikelos@d0f98292840e7eb827626b4961672ced51e7fcf3"
+
+
+def ikelos_addons(model=None, name: str = None) -> bool:
+    """ What `pie-extended install-addons grc_ikelos` runs: installs Ikelos (it is not on PyPI) at the commit that the model
+    was trained with """
+    command = [sys.executable, "-m", "pip", "install", name or IKELOS]
+    print("Running: " + " ".join(command))
+    return subprocess.call(command) == 0
+
+
+PROCESSES = {"grc": Process(grc_pipeline), "ikelos": Process(grc_pipeline, addons=ikelos_addons), "grecy": Process(grecy_pipeline, addons=grecy_addons),
              "soter": Process(grecy_pipeline, addons=soter_addons)}

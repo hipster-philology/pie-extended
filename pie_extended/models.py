@@ -119,6 +119,15 @@ MODELS = [
         process='greek:grc',
     ),
     Model(
+        name='grc_ikelos', lang='grc',
+        title='Ancient Greek (Ikelos)',
+        authors=['Thibault Clérice', 'Oriane Nédey', 'Rachel Bawden', 'Benoît Sagot', 'Jacobo Myerston (Ikelos)'],
+        description='Ancient and Byzantine Greek: the model `grc` with the readings of Ikelos (a Python port of Morpheus) as features, a bit more accurate on the lemma. Needs `pie-extended install-addons grc_ikelos`',
+        link='https://huggingface.co/biblissima-textes/pie-thunder-greek',
+        models=papie_models('biblissima-textes/pie-thunder-greek', 'ikelos-gold', ['lemma', 'pos']),
+        process='greek:ikelos',
+    ),
+    Model(
         name='grc_grecy', lang='grc',
         title='Ancient Greek (GreCy)',
         authors=['Jacobo Myerston'],
